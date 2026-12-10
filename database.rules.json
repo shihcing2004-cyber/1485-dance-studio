@@ -1,0 +1,22 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        "players": {
+          ".read": true,
+          "$pid": {
+            ".write": true,
+            ".validate": "!newData.exists() || (newData.hasChildren(['v', 'x', 'z']) && newData.child('n').isString() && newData.child('n').val().length <= 12)"
+          }
+        },
+        "wall": {
+          ".read": true,
+          "$pid": {
+            ".write": "auth != null && ((!data.exists() && newData.child('o').val() === auth.uid) || (data.exists() && !newData.exists() && data.child('o').val() === auth.uid))",
+            ".validate": "newData.hasChildren(['img', 'o', 'x', 'y', 'z', 'r']) && newData.child('img').isString() && newData.child('img').val().beginsWith('data:image/jpeg;base64,') && newData.child('img').val().length < 150000"
+          }
+        }
+      }
+    }
+  }
+}

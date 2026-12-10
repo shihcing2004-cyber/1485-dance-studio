@@ -27,5 +27,8 @@ window.L1485_CONFIG = {
   dotPlaylist: "https://www.youtube.com/watch?v=enKu6Ny2j30&list=RDenKu6Ny2j30",
 
   // 4) 電腦螢幕播放的 MV（YouTube 影片 ID）：EXO 'I'm Home'
-  mvVideoId: "7hTbNeHqGD8"
+  mvVideoId: "7hTbNeHqGD8",
+
+  // 5) 同一間練舞室最多幾個人（超過會跳出「練舞室滿了」）；Firebase 免費方案上限是同時 100 個連線
+  maxPlayers: 30
 };
