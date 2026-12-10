@@ -55,8 +55,6 @@ button.chip:active{transform:translateY(1px)}
 #netc::before{content:"";width:8px;height:8px;border-radius:50%;background:#b9bec8}
 #netc.ok::before{background:#5fd38a;box-shadow:0 0 6px #5fd38a}
 #back{background:#fff;color:var(--pinkd);border:2px solid var(--pink)}
-#music{background:linear-gradient(135deg,#a58ce0,#7f9cf0);color:#fff}
-#music.playing{animation:beat 1s ease-in-out infinite}
 @keyframes beat{50%{transform:scale(1.06)}}
 #who{cursor:pointer;user-select:none;-webkit-user-select:none;transition:filter .2s}
 #who .sw{position:relative;width:38px;height:22px;border-radius:999px;background:rgba(255,255,255,.95);margin-left:4px;flex:none;box-shadow:inset 0 1px 3px rgba(0,0,0,.15)}
@@ -101,13 +99,12 @@ body.noTags .tag{visibility:hidden!important}
 .mvCard{width:min(900px,100%);background:var(--cream);border-radius:24px;padding:12px}
 .mvFrame{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}
 .mvFrame iframe,#mpFrame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-#mp{position:fixed;right:10px;top:calc(56px + env(safe-area-inset-top));width:240px;background:var(--cream);border-radius:18px;padding:8px;display:none;box-shadow:0 8px 24px rgba(0,0,0,.3)}
-#mp.on{display:block}
-#mp.mini{width:240px;height:2px;padding:0;overflow:hidden;opacity:.01;pointer-events:none;box-shadow:none}   /* 收起時繼續在背景播放 */
-.mpHead{display:flex;justify-content:space-between;align-items:center;font-weight:900;color:var(--pinkd);gap:8px;margin-bottom:6px}
+/* 背景音樂播放器：平常藏起來；iPhone 擋住自動播放時才浮出來讓人點一下 */
+#mp{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);width:220px;background:var(--cream);border-radius:18px;padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:5;opacity:.01;pointer-events:none}
+#mp.ask{opacity:1;pointer-events:auto}
+#mp .mpHead{font-weight:900;color:var(--pinkd);text-align:center;font-size:14px;margin-bottom:6px}
 #mpFrame{position:relative;width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000}
-#mpFrame:empty{display:none}
-#mpAsk input{font-size:14px}
+#mpFrame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .mvNote{margin:0 0 14px;font-size:14px;color:#7a6168}
 a.btn{text-decoration:none}
 .wcCard{width:min(340px,100%);background:var(--cream);border-radius:28px;padding:24px 20px 20px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.3);animation:pop .35s cubic-bezier(.3,1.6,.6,1)}
@@ -152,7 +149,6 @@ a.btn{text-decoration:none}
     <span class="chip" id="count">練習室：1 人</span>
     <span class="chip" id="netc">單人模式</span>
     <button class="chip" id="back">換Doll</button>
-    <button class="chip" id="music">♪ dot 歌單</button>
   </div>
   <div id="chatLog"></div>
   <div class="hint" id="hint">走進右後方的更衣室就能換衣服</div>
@@ -186,10 +182,7 @@ a.btn{text-decoration:none}
 <div id="mv"><div class="mvCard"><div class="mvFrame" id="mvFrame"></div>
   <button class="btn wide ghost" id="mvClose" style="margin-top:12px">關掉，回去練舞</button></div></div>
 
-<div id="mp"><div class="mpHead"><span>♪ dot 歌單</span><button class="chip" id="mpClose">收起</button></div>
-  <div id="mpFrame"></div>
-  <div id="mpAsk"><p class="mvNote" style="margin:6px 0">貼上 YouTube 歌單連結（只會存在這支手機）</p>
-  <input type="text" id="mpUrl" placeholder="https://www.youtube.com/playlist?list=..."><button class="btn wide" id="mpSave" style="margin-top:8px">播放</button></div></div>
+<div id="mp"><div class="mpHead">♪ 點一下影片開始音樂</div><div id="mpFrame"><div id="mpPlayer"></div></div></div>
 
 <div id="wardrobe">
   <h2>更衣室</h2>
@@ -639,7 +632,7 @@ $('go').onclick = () => {
   updateNpcVisibility(); sendPresence(true);
 };
 $('back').onclick = () => {
-  me.entered = false; if (me.avatar) scene.remove(me.avatar.root); me.avatar = null;
+  me.entered = false; $('mp').classList.remove('ask'); if (me.avatar) scene.remove(me.avatar.root); me.avatar = null;
   $('hud').classList.remove('on'); $('wardrobe').classList.remove('on'); $('lobby').style.display = '';
   [...picks.children].forEach((c, j) => c.setAttribute('aria-pressed', String(j === me.doll)));
   updateNpcVisibility(); if (roomApi) roomApi.leave().catch(() => {});
@@ -732,29 +725,40 @@ function playlistId(u) {
   if (L || V) return (V ? V[1] : '') + '|' + (L ? L[1] : '');
   return /^[A-Za-z0-9_-]{10,}$/.test(u) ? '|' + u : '';
 }
-function musicSrc(id) {
-  const [v, l] = id.split('|'), q = '&autoplay=1&loop=1&playsinline=1&rel=0';
-  if (v && l) return 'https://www.youtube.com/embed/' + v + '?list=' + l + q;
-  if (v) return 'https://www.youtube.com/embed/' + v + '?playlist=' + v + q;
-  return 'https://www.youtube.com/embed/videoseries?list=' + l + q;
+// ---------- 背景音樂（YouTube IFrame API）----------
+// 進入大廳就先把播放器準備好；按「進入練習室」那一下直接 playVideo（這樣 iPhone 也比較會讓它出聲）。
+// 如果還是被擋（iPhone 有時一定要點在影片上），就把小播放器浮出來讓人點一下，開始播後自動藏回去。
+// 播放一路不中斷，只有走出 EXIT 離開才停。
+const MUSIC = playlistId(CFG.dotPlaylist || '');
+let ytP = null, ytReady = false, wantMusic = false, askT = 0, musicFell = false;
+function musicVars() {
+  const [v, l] = MUSIC.split('|'), pv = { playsinline: 1, rel: 0, controls: 1, modestbranding: 1 };
+  if (l && !musicFell) { pv.listType = 'playlist'; pv.list = l; } else if (v) { pv.loop = 1; pv.playlist = v; }
+  return { videoId: v || undefined, playerVars: pv };
 }
-function startMusic() {
-  const id = playlistId(store.get('dotList', '') || CFG.dotPlaylist || '');
-  $('mp').classList.add('on'); $('mp').classList.remove('mini');
-  if (!id) { $('mpAsk').style.display = ''; return; }
-  $('mpAsk').style.display = 'none';
-  if (!$('mpFrame').firstChild) $('mpFrame').replaceChildren(ytEmbed(musicSrc(id)));
+function makePlayer() {
+  if (!MUSIC || !window.YT || !YT.Player) return;
+  ytP = new YT.Player('mpPlayer', { width: 220, height: 124, ...musicVars(), events: {
+    onReady: () => { ytReady = true; if (wantMusic) playMusic(); },
+    onStateChange: e => { if (e.data === 1) { $('mp').classList.remove('ask'); clearTimeout(askT); if (!wantMusic) ytP.pauseVideo(); }
+      if (e.data === 0 && wantMusic) ytP.playVideo(); },   // 播完就再來（單曲循環／歌單結束時）
+    onError: () => { if (!musicFell && MUSIC.split('|')[0]) { musicFell = true; ytReady = false; try { ytP.destroy(); } catch (e) {} $('mpFrame').replaceChildren(Object.assign(document.createElement('div'), { id: 'mpPlayer' })); makePlayer(); } }
+  } });
 }
-function autoMusic() {   // 按「進入練習室」時順便開始放歌（瀏覽器規定要先點一下才能有聲音）
-  const id = playlistId(store.get('dotList', '') || CFG.dotPlaylist || '');
-  if (id) { startMusic(); $('mp').classList.add('mini'); $('music').classList.add('playing'); }
-  else if (!store.get('askedList', false)) { store.set('askedList', true); startMusic(); }
+if (MUSIC) {
+  window.onYouTubeIframeAPIReady = makePlayer;
+  const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.append(s);
 }
-$('music').onclick = () => { if ($('mp').classList.contains('on') && $('mp').classList.contains('mini')) { $('mp').classList.remove('mini'); return; } startMusic(); };
-// 走出 EXIT 才停歌；換Doll、廁所、電腦、更衣室都不會打斷
-function stopMusic() { $('mpFrame').replaceChildren(); $('mp').classList.remove('on', 'mini'); $('music').classList.remove('playing'); }
-$('mpClose').onclick = () => { if ($('mpFrame').firstChild) $('mp').classList.add('mini'); else $('mp').classList.remove('on'); };
-$('mpSave').onclick = () => { const id = playlistId($('mpUrl').value.trim()); if (!id) { $('mpUrl').value = ''; $('mpUrl').placeholder = '看起來不是歌單連結，再貼一次'; return; } store.set('dotList', $('mpUrl').value.trim()); $('mpFrame').replaceChildren(); startMusic(); $('music').classList.add('playing'); };
+function playMusic() {
+  if (!ytP || !ytReady) return;
+  try { ytP.unMute(); ytP.setVolume(100); if (ytP.getPlayerState() !== 1) ytP.playVideo(); } catch (e) {}
+  clearTimeout(askT);
+  askT = setTimeout(() => { if (wantMusic && me.entered && ytP && ytP.getPlayerState && ytP.getPlayerState() !== 1) $('mp').classList.add('ask'); }, 1800);
+}
+function autoMusic() { if (!MUSIC) return; wantMusic = true; playMusic(); }   // 按「進入練習室」時呼叫
+function stopMusic() { wantMusic = false; clearTimeout(askT); $('mp').classList.remove('ask'); try { if (ytP && ytReady) ytP.stopVideo(); } catch (e) {} }
+// 在練習室裡任何一次點擊，如果歌還沒在播，就再試一次（iPhone 的保險）
+addEventListener('pointerdown', () => { if (wantMusic && me.entered && ytP && ytReady && ytP.getPlayerState() !== 1) playMusic(); }, true);
 const lookEnd = e => { if (e.pointerId === look.id) look.id = null; };
 canvas.addEventListener('pointerup', lookEnd); canvas.addEventListener('pointercancel', lookEnd);
 canvas.addEventListener('wheel', e => { camDist = Math.min(9, Math.max(2.2, camDist * (1 + Math.sign(e.deltaY) * 0.1))); }, { passive: true });
@@ -798,7 +802,7 @@ addEventListener('keydown', e => { if (e.key === 'Enter' && me.entered && e.targ
 const setIds = on => { document.body.classList.toggle('noTags', !on); $('who').setAttribute('aria-checked', String(on)); try { localStorage.setItem('l1485_ids', on ? '1' : '0'); } catch (e) {} };
 setIds((() => { try { return localStorage.getItem('l1485_ids') !== '0'; } catch (e) { return true; } })());
 $('who').onclick = () => { const on = document.body.classList.contains('noTags'); setIds(on); showHint(on ? '頭上的 ID 打開了' : '頭上的 ID 關起來了', 1500); };
-for (const id of ['jump', 'spin', 'dress', 'back', 'sit', 'music', 'who', 'chatBtn', 'chat']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
+for (const id of ['jump', 'spin', 'dress', 'back', 'sit', 'who', 'chatBtn', 'chat']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
 
 // ---------- network (people who have this page open right now) ----------
 let lastSent = 0, lastKey = '';
