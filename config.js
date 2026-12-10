@@ -24,7 +24,7 @@ window.L1485_CONFIG = {
   room: "main",
 
   // 3) dot 歌單：貼 YouTube 歌單連結（網址裡要有 list=）
-  dotPlaylist: "https://www.youtube.com/watch?v=enKu6Ny2j30&list=RDenKu6Ny2j30",
+  dotPlaylist: "https://youtu.be/186lRcEXoHM",
 
   // 4) 電腦螢幕播放的 MV（YouTube 影片 ID）：EXO 'I'm Home'
   mvVideoId: "7hTbNeHqGD8",
