@@ -662,7 +662,7 @@ $('go').onclick = () => {
   updateNpcVisibility(); sendPresence(true);
 };
 $('back').onclick = () => {
-  me.entered = false; $('mp').classList.remove('ask'); if (me.avatar) scene.remove(me.avatar.root); me.avatar = null;
+  me.entered = false; me.chat = ''; $('chatLog').replaceChildren(); $('mp').classList.remove('ask'); if (me.avatar) scene.remove(me.avatar.root); me.avatar = null;
   $('hud').classList.remove('on'); $('wardrobe').classList.remove('on'); $('lobby').style.display = '';
   [...picks.children].forEach((c, j) => c.setAttribute('aria-pressed', String(j === me.doll)));
   updateNpcVisibility(); if (roomApi) roomApi.leave().catch(() => {});
@@ -902,14 +902,27 @@ function gotPeer(k, v) { if (!v || typeof v !== 'object') { peerMap.delete(k); }
       const roomName = (CFG.room || 'main').replace(/[^a-z0-9_-]/gi, '');
       const list = dbM.ref(db, `rooms/${roomName}/players`);
       const mine = dbM.child(list, myId);
-      dbM.onDisconnect(mine).remove();
-      dbM.onChildAdded(list, sn => gotPeer(sn.key, sn.val()));
-      dbM.onChildChanged(list, sn => gotPeer(sn.key, sn.val()));
-      dbM.onChildRemoved(list, sn => gotPeer(sn.key, null));
+      // 清掉「鬼魂」：關掉分頁沒好好斷線留下來的舊紀錄。每次重新連上都要重設 onDisconnect（它只會生效一次）
+      let tOff = 0; dbM.onValue(dbM.ref(db, '.info/serverTimeOffset'), sn => { tOff = sn.val() || 0; });
+      const fresh = new Map();   // key -> 最後一次真的有更新的時間
+      const stale = v => !v || typeof v.ts !== 'number' || Date.now() + tOff - v.ts > 20000;
+      const onPeer = sn => {
+        const k = sn.key, v = sn.val(); if (k === myId) return;
+        if (stale(v)) { gotPeer(k, null); if (v && typeof v.ts === 'number') dbM.remove(sn.ref).catch(() => {}); return; }
+        fresh.set(k, Date.now()); gotPeer(k, v);
+      };
+      dbM.onChildAdded(list, onPeer);
+      dbM.onChildChanged(list, onPeer);
+      dbM.onChildRemoved(list, sn => { fresh.delete(sn.key); gotPeer(sn.key, null); });
+      // 超過 30 秒都沒動靜的紀錄（包含舊版留下、沒有時間戳的）直接從資料庫刪掉
+      setInterval(() => dbM.get(list).then(all => { const now = Date.now(); all.forEach(c => { if (c.key === myId) return;
+        const v = c.val(); const old = typeof (v && v.ts) === 'number' ? now + tOff - v.ts > 30000 : now - (fresh.get(c.key) || 0) > 30000;
+        if (old) { dbM.remove(c.ref).catch(() => {}); fresh.delete(c.key); gotPeer(c.key, null); } }); }).catch(() => {}), 15000);
       let everOn = false;
-      dbM.onValue(dbM.ref(db, '.info/connected'), sn => { if (sn.val()) everOn = true; $('netc').textContent = sn.val() ? '多人連線中' : '連線中…'; $('netc').classList.toggle('ok', !!sn.val()); });
+      dbM.onValue(dbM.ref(db, '.info/connected'), sn => { if (sn.val()) { everOn = true; dbM.onDisconnect(mine).remove().catch(() => {}); if (me.entered) { lastKey = ''; sendPresence(true); } } $('netc').textContent = sn.val() ? '多人連線中' : '連線中…'; $('netc').classList.toggle('ok', !!sn.val()); });
       setTimeout(() => { if (!everOn) { $('netc').textContent = '連不上（可能人太多），先自己玩'; $('net').textContent = '多人連線暫時連不上，可能同時在線的人太多了，等一下重新整理再試'; } }, 12000);
-      roomApi = { presence: st => dbM.set(mine, st), leave: () => dbM.remove(mine) };
+      roomApi = { presence: st => dbM.set(mine, { ...st, ts: dbM.serverTimestamp() }), leave: () => dbM.remove(mine) };
+      addEventListener('pagehide', () => { if (me.entered) dbM.remove(mine).catch(() => {}); });
       // 海報：用 Firebase 匿名登入認出「本人」（同一支手機/瀏覽器），只有本人能拿下自己的海報
       (async () => {
         try {
