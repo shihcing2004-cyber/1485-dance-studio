@@ -172,7 +172,6 @@ a.btn{text-decoration:none}
   <p class="wcText" style="font-size:22px">放上你心肝的照片吧</p>
   <p class="mvNote" id="pcNote"></p>
   <label class="btn wide" id="pcUp" style="cursor:pointer">🖼 上傳照片<input type="file" id="pcFile" accept="image/*" hidden></label>
-  <button class="btn wide ghost" id="pcMv" style="margin-top:10px">▶ 看 I'm Home MV</button>
   <button class="btn wide ghost" id="pcClose" style="margin-top:10px">回去練舞</button></div></div>
 
 <div id="mv"><div class="mvCard"><div class="mvFrame" id="mvFrame"></div>
@@ -346,8 +345,8 @@ function canvasTex(w, h, draw, repeat) {
   for (const b of [-1, 1]) room.add(mesh('cube', mat('#c9cdd3', 0.6), [dx, 0.37, 0.5 + b * 0.75], [0.7, 0.74, 0.04]));
   const mon = mesh('cube', mat('#1c1d20', 0.4), [dx + 0.15, 1.15, 0.5], [0.04, 0.45, 0.8]); room.add(mon);
   const scrTex = canvasTex(256, 140, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#2a3a6e'); gr.addColorStop(1, '#c86b8f'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.moveTo(108, 45); g.lineTo(108, 95); g.lineTo(150, 70); g.closePath(); g.fill();
-    g.font = '900 20px "Zen Maru Gothic",sans-serif'; g.textAlign = 'center'; g.fillText("MV・海報", w / 2, 125); });
+    g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 5; g.strokeRect(100, 38, 56, 62); g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.moveTo(106, 94); g.lineTo(122, 70); g.lineTo(134, 84); g.lineTo(142, 76); g.lineTo(150, 94); g.closePath(); g.fill(); g.beginPath(); g.arc(140, 54, 6, 0, 7); g.fill();
+    g.font = '900 20px "Zen Maru Gothic",sans-serif'; g.textAlign = 'center'; g.fillText("放上照片", w / 2, 125); });
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 0.4), new THREE.MeshBasicMaterial({ map: scrTex }));
   scr.position.set(dx + 0.125, 1.15, 0.5); scr.rotation.y = -Math.PI / 2; room.add(scr);
   clickables.push(mon, scr);
@@ -590,7 +589,6 @@ $('nm').value = me.name;
 const maxPlayers = () => Math.max(1, Math.min(100, +(window.L1485_CONFIG || {}).maxPlayers || 30));
 function playersInRoom() { let c = 0; const now = Date.now(); for (const [k, v] of peerMap) if (k !== myId && v && v.g === 1 && now - (v._seen || now) < 20000) c++; return c; }
 $('pcClose').onclick = () => $('pc').classList.remove('on');
-$('pcMv').onclick = () => { $('pc').classList.remove('on'); $('mv').classList.add('on'); };
 function shrinkPhoto(file) {   // 裁成 3:4、縮小成 270×360 的 JPEG（大約 20~40KB）
   return new Promise((ok, bad) => {
     const url = URL.createObjectURL(file), im = new Image();
