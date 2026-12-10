@@ -58,6 +58,9 @@ button.chip:active{transform:translateY(1px)}
 #music{background:linear-gradient(135deg,#a58ce0,#7f9cf0);color:#fff}
 #music.playing{animation:beat 1s ease-in-out infinite}
 @keyframes beat{50%{transform:scale(1.06)}}
+#idBtn{background:#fff;color:var(--ink);border:2px solid #c9cdd3}
+#idBtn.off{color:#9aa0aa;text-decoration:line-through}
+body.noTags .tag{visibility:hidden!important}
 #chatBtn{background:rgba(255,215,106,.95);color:#5a3d00;font-size:22px}
 /* 聊天紀錄：右手邊、淡淡的，不擋畫面，也不擋手指 */
 #chatLog{position:absolute;right:12px;top:calc(110px + env(safe-area-inset-top));width:min(230px,52vw);max-height:32vh;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;gap:3px;pointer-events:none}
@@ -144,6 +147,7 @@ a.btn{text-decoration:none}
     <span class="chip" id="netc">單人模式</span>
     <button class="chip" id="back">換Doll</button>
     <button class="chip" id="music">♪ dot 歌單</button>
+    <button class="chip" id="idBtn">ID 開</button>
   </div>
   <div id="chatLog"></div>
   <div class="hint" id="hint">走進右後方的更衣室就能換衣服</div>
@@ -782,7 +786,11 @@ $('chatIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isCom
 function placeChat() {}
 $('chatBtn').onclick = () => { const c = $('chat'); c.classList.toggle('on'); placeChat(); if (c.classList.contains('on')) $('chatIn').focus(); };
 addEventListener('keydown', e => { if (e.key === 'Enter' && me.entered && e.target.tagName !== 'INPUT') { $('chat').classList.add('on'); placeChat(); $('chatIn').focus(); } });
-for (const id of ['jump', 'spin', 'dress', 'back', 'sit', 'music', 'chatBtn', 'chat']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
+// ID 名牌開關（只影響自己的畫面，記在這支手機）
+const setIds = on => { document.body.classList.toggle('noTags', !on); $('idBtn').classList.toggle('off', !on); $('idBtn').textContent = on ? 'ID 開' : 'ID 關'; try { localStorage.setItem('l1485_ids', on ? '1' : '0'); } catch (e) {} };
+setIds((() => { try { return localStorage.getItem('l1485_ids') !== '0'; } catch (e) { return true; } })());
+$('idBtn').onclick = () => setIds(document.body.classList.contains('noTags'));
+for (const id of ['jump', 'spin', 'dress', 'back', 'sit', 'music', 'idBtn', 'chatBtn', 'chat']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
 
 // ---------- network (people who have this page open right now) ----------
 let lastSent = 0, lastKey = '';
