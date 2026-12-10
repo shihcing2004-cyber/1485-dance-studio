@@ -18,8 +18,12 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#59606e;color:var(--ink);font:16px/1.5 "Zen Maru Gothic","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
-.tag{position:absolute;transform:translate(-50%,-100%);background:rgba(255,248,241,.92);color:var(--ink);font-weight:700;font-size:14px;padding:2px 10px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.18)}
-.tag.me{background:var(--pink);color:#fff}
+.tag{position:absolute;transform:translate(-50%,-100%);background:#fff;color:var(--ink);font-weight:900;font-size:14px;padding:2px 10px 2px 4px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.2);border:2px solid var(--tc,#f27a9b);display:flex;align-items:center;gap:5px}
+.tag::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--tc,#f27a9b);flex:none}
+.tag.me{background:var(--tc,#f27a9b);color:#fff;border-color:#fff}
+.tag.me::before{background:#fff}
+.bubble{position:absolute;transform:translate(-50%,-100%);max-width:min(220px,60vw);background:#fff;color:var(--ink);font-size:15px;font-weight:700;line-height:1.35;padding:7px 12px;border-radius:16px;box-shadow:0 4px 12px rgba(0,0,0,.25);border:2px solid var(--tc,#f27a9b);white-space:normal;word-break:break-word;text-align:center;animation:pop .25s cubic-bezier(.3,1.6,.6,1)}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-8px;border:8px solid transparent;border-top-color:var(--tc,#f27a9b);border-bottom:0}
 #lobby{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(60,66,80,.35)}
 .card{width:min(560px,100%);max-height:100%;overflow:auto;background:var(--cream);border-radius:28px;padding:22px 20px 20px;box-shadow:0 16px 40px rgba(0,0,0,.25)}
 h1{margin:0 0 4px;font-size:32px;line-height:1.1;font-weight:900;color:var(--pinkd)}
@@ -39,8 +43,30 @@ input[type=text]:focus{border-color:var(--pink)}
 #hud{position:fixed;inset:0;pointer-events:none;display:none}
 #hud.on{display:block}
 .top{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.chip{pointer-events:auto;background:rgba(255,248,241,.92);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:700;border:0;font-family:inherit;color:var(--ink);min-height:36px}
+.chip{pointer-events:auto;background:rgba(255,248,241,.92);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:700;border:0;font-family:inherit;color:var(--ink);min-height:36px;display:inline-flex;align-items:center;gap:6px}
 button.chip{cursor:pointer}
+button.chip:active{transform:translateY(1px)}
+/* top bar: each piece has its own look */
+#who{background:var(--tc,#f27a9b);color:#fff;font-size:16px;font-weight:900;padding:3px 14px 3px 3px;min-height:42px;box-shadow:0 3px 0 rgba(0,0,0,.18);border:2px solid #fff}
+#who img{width:34px;height:34px;border-radius:50%;background:#fff;object-fit:contain}
+#who small{font-size:12px;font-weight:700;opacity:.9}
+#count{background:rgba(40,44,54,.72);color:#fff}
+#netc{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7);font-size:12px;min-height:30px;padding:3px 10px}
+#netc::before{content:"";width:8px;height:8px;border-radius:50%;background:#b9bec8}
+#netc.ok::before{background:#5fd38a;box-shadow:0 0 6px #5fd38a}
+#back{background:#fff;color:var(--pinkd);border:2px solid var(--pink)}
+#music{background:linear-gradient(135deg,#a58ce0,#7f9cf0);color:#fff}
+#music.playing{animation:beat 1s ease-in-out infinite}
+@keyframes beat{50%{transform:scale(1.06)}}
+#chatBtn{background:#ffd76a;color:#5a3d00}
+#chat{position:absolute;left:10px;top:calc(64px + env(safe-area-inset-top));width:min(320px,calc(100% - 20px));display:none;pointer-events:auto}
+#chat.on{display:block}
+#chatLog{max-height:30vh;overflow-y:auto;display:flex;flex-direction:column;gap:3px;margin-bottom:6px}
+#chatLog div{align-self:flex-start;background:rgba(40,44,54,.7);color:#fff;font-size:13px;padding:3px 10px;border-radius:12px;max-width:100%;word-break:break-word}
+#chatLog b{color:var(--tc,#ffd76a);margin-right:4px}
+.chatRow{display:flex;gap:6px}
+.chatRow input{flex:1;font-size:16px!important;padding:8px 12px!important;border-radius:999px!important;user-select:text;-webkit-user-select:text}
+.chatRow .btn{min-height:42px;padding:0 16px;font-size:16px}
 #joy{position:absolute;left:24px;bottom:calc(28px + env(safe-area-inset-bottom));width:130px;height:130px;border-radius:50%;background:rgba(255,248,241,.25);border:2px solid rgba(255,255,255,.5)}
 #knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,248,241,.9);box-shadow:0 3px 8px rgba(0,0,0,.25)}
 .acts{position:absolute;right:20px;bottom:calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;align-items:flex-end}
@@ -57,8 +83,7 @@ button.chip{cursor:pointer}
 .mvFrame iframe,#mpFrame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 #mp{position:fixed;right:10px;top:calc(56px + env(safe-area-inset-top));width:240px;background:var(--cream);border-radius:18px;padding:8px;display:none;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 #mp.on{display:block}
-#mp.mini #mpFrame{height:1px;opacity:.01}
-#mp.mini{width:auto}
+#mp.mini{width:240px;height:2px;padding:0;overflow:hidden;opacity:.01;pointer-events:none;box-shadow:none}   /* 收起時繼續在背景播放 */
 .mpHead{display:flex;justify-content:space-between;align-items:center;font-weight:900;color:var(--pinkd);gap:8px;margin-bottom:6px}
 #mpFrame{position:relative;width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000}
 #mpFrame:empty{display:none}
@@ -108,7 +133,10 @@ a.btn{text-decoration:none}
     <span class="chip" id="netc">單人模式</span>
     <button class="chip" id="back">換娃娃</button>
     <button class="chip" id="music">♪ dot 歌單</button>
+    <button class="chip" id="chatBtn">💬 聊天</button>
   </div>
+  <div id="chat"><div id="chatLog"></div>
+    <div class="chatRow"><input type="text" id="chatIn" maxlength="40" placeholder="說點什麼…" autocomplete="off" enterkeyhint="send"><button class="btn" id="chatSend">送出</button></div></div>
   <div class="hint" id="hint">走進右後方的更衣室就能換衣服</div>
   <div id="joy"><div id="knob"></div></div>
   <div class="acts">
@@ -432,6 +460,8 @@ function applyOutfit(doll, hat, top) {
 const me = { name: store.get('name', ''), doll: store.get('doll', 0), hat: store.get('hat', 0), top: store.get('top', 0),
              pos: new THREE.Vector3(0, 0, 1.5), yaw: Math.PI, jumps: 0, spins: 0, entered: false, avatar: null, anim: null,
              seat: -1, vel: new THREE.Vector3(), bumpCd: 0, wcCd: 0 };
+const TAGC = ['#f08fb0', '#c98a5a', '#6fa8e0', '#a07ad8', '#f0b429'];   // 名牌顏色：勉兔 粉、燦狗 焦糖、鵝王 天藍、熊妮 紫、勳雞 黃
+me.chat = ''; me.chatN = 0; me.chatUntil = 0;
 const others = new Map();   // peer -> {avatar, anim, key, target, yaw, ...}
 const npcs = [];
 let roomApi = null;
@@ -485,7 +515,11 @@ $('go').onclick = () => {
   const a = makeAvatar(me.doll, me.hat, me.top); me.avatar = a.doll; me.anim = a.anim;
   me.pos.set((Math.random() - 0.5) * 3, 0, 1.5 + Math.random()); me.entered = true;
   $('lobby').style.display = 'none'; $('hud').classList.add('on');
-  $('who').textContent = me.name + '・' + SPEC.dolls[me.doll].name;
+  const who = $('who'), wi = document.createElement('img'), wn = document.createElement('span'), ws = document.createElement('small');
+  wi.src = thumbUrls[me.doll]; wi.alt = ''; wn.textContent = me.name; ws.textContent = SPEC.dolls[me.doll].name;
+  who.replaceChildren(wi, wn, ws); who.style.setProperty('--tc', TAGC[me.doll] || TAGC[0]);
+  if (me.tag) me.tag.style.setProperty('--tc', TAGC[me.doll] || TAGC[0]);
+  autoMusic();
   const h = $('hint'); h.classList.add('on'); setTimeout(() => h.classList.remove('on'), 4500);
   updateNpcVisibility(); sendPresence(true);
 };
@@ -550,17 +584,33 @@ function ytEmbed(src) { const f = document.createElement('iframe'); f.src = src;
 const _openMv = () => { $('mvFrame').replaceChildren(ytEmbed('https://www.youtube.com/embed/' + MV_ID + '?autoplay=1&playsinline=1&rel=0')); };
 new MutationObserver(() => { if ($('mv').classList.contains('on') && !$('mvFrame').firstChild) _openMv(); }).observe($('mv'), { attributes: true });
 $('mvClose').onclick = () => { $('mv').classList.remove('on'); $('mvFrame').replaceChildren(); };
-function playlistId(u) { const m = /[?&]list=([A-Za-z0-9_-]+)/.exec(u || ''); return m ? m[1] : (/^[A-Za-z0-9_-]{10,}$/.test(u || '') ? u : ''); }
+// 接受歌單網址、單一影片網址或「影片＋自動播放清單(Mix)」網址
+function playlistId(u) {
+  u = u || ''; const L = /[?&]list=([A-Za-z0-9_-]+)/.exec(u), V = /(?:[?&]v=|youtu\.be\/|\/embed\/)([A-Za-z0-9_-]{11})/.exec(u);
+  if (L || V) return (V ? V[1] : '') + '|' + (L ? L[1] : '');
+  return /^[A-Za-z0-9_-]{10,}$/.test(u) ? '|' + u : '';
+}
+function musicSrc(id) {
+  const [v, l] = id.split('|'), q = '&autoplay=1&loop=1&playsinline=1&rel=0';
+  if (v && l) return 'https://www.youtube.com/embed/' + v + '?list=' + l + q;
+  if (v) return 'https://www.youtube.com/embed/' + v + '?playlist=' + v + q;
+  return 'https://www.youtube.com/embed/videoseries?list=' + l + q;
+}
 function startMusic() {
   const id = playlistId(store.get('dotList', '') || CFG.dotPlaylist || '');
   $('mp').classList.add('on'); $('mp').classList.remove('mini');
   if (!id) { $('mpAsk').style.display = ''; return; }
   $('mpAsk').style.display = 'none';
-  if (!$('mpFrame').firstChild) $('mpFrame').replaceChildren(ytEmbed('https://www.youtube.com/embed/videoseries?list=' + id + '&autoplay=1&loop=1&playsinline=1'));
+  if (!$('mpFrame').firstChild) $('mpFrame').replaceChildren(ytEmbed(musicSrc(id)));
+}
+function autoMusic() {   // 按「進入練舞室」時順便開始放歌（瀏覽器規定要先點一下才能有聲音）
+  const id = playlistId(store.get('dotList', '') || CFG.dotPlaylist || '');
+  if (id) { startMusic(); $('mp').classList.add('mini'); $('music').classList.add('playing'); }
+  else if (!store.get('askedList', false)) { store.set('askedList', true); startMusic(); }
 }
 $('music').onclick = () => { if ($('mp').classList.contains('on') && $('mp').classList.contains('mini')) { $('mp').classList.remove('mini'); return; } startMusic(); };
 $('mpClose').onclick = () => { if ($('mpFrame').firstChild) $('mp').classList.add('mini'); else $('mp').classList.remove('on'); };
-$('mpSave').onclick = () => { const id = playlistId($('mpUrl').value.trim()); if (!id) { $('mpUrl').value = ''; $('mpUrl').placeholder = '看起來不是歌單連結，再貼一次'; return; } store.set('dotList', id); $('mpFrame').replaceChildren(); startMusic(); };
+$('mpSave').onclick = () => { const id = playlistId($('mpUrl').value.trim()); if (!id) { $('mpUrl').value = ''; $('mpUrl').placeholder = '看起來不是歌單連結，再貼一次'; return; } store.set('dotList', $('mpUrl').value.trim()); $('mpFrame').replaceChildren(); startMusic(); $('music').classList.add('playing'); };
 const lookEnd = e => { if (e.pointerId === look.id) look.id = null; };
 canvas.addEventListener('pointerup', lookEnd); canvas.addEventListener('pointercancel', lookEnd);
 canvas.addEventListener('wheel', e => { camDist = Math.min(9, Math.max(2.2, camDist * (1 + Math.sign(e.deltaY) * 0.1))); }, { passive: true });
@@ -575,13 +625,32 @@ $('sit').onclick = () => {
   me.seat = i; const st = SEATS[i]; me.pos.set(st.x, 0, st.z); me.yaw = st.yaw; camYaw = Math.PI / 2; $('wardrobe').classList.remove('on'); sendPresence(true);
 };
 $('wcBack').onclick = () => { $('wc').classList.remove('on'); me.pos.set((Math.random() - 0.5) * 2, 0, 0.5); me.yaw = Math.PI; me.wcCd = 1.5; sendPresence(true); };
-for (const id of ['jump', 'spin', 'dress', 'back', 'sit', 'music']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
+// ---------- chat ----------
+function addLog(name, text, doll) {
+  const log = $('chatLog'), d = document.createElement('div'), b = document.createElement('b');
+  b.textContent = name; b.style.setProperty('--tc', TAGC[doll] || '#ffd76a'); d.append(b, document.createTextNode(text)); log.append(d);
+  while (log.children.length > 30) log.firstChild.remove();
+  log.scrollTop = log.scrollHeight;
+}
+function sendChat() {
+  const t = $('chatIn').value.replace(/\s+/g, ' ').trim().slice(0, 40); if (!t || !me.entered) return;
+  me.chat = t; me.chatN++; me.chatUntil = performance.now() + 6000; $('chatIn').value = '';
+  addLog(me.name, t, me.doll); sendPresence(true);
+}
+$('chatSend').onclick = sendChat;
+$('chatIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); sendChat(); } });
+function placeChat() { $('chat').style.top = (document.querySelector('#hud .top').getBoundingClientRect().bottom + 8) + 'px'; }
+addEventListener('resize', placeChat);
+$('chatBtn').onclick = () => { const c = $('chat'); c.classList.toggle('on'); placeChat(); if (c.classList.contains('on')) $('chatIn').focus(); };
+addEventListener('keydown', e => { if (e.key === 'Enter' && me.entered && e.target.tagName !== 'INPUT') { $('chat').classList.add('on'); placeChat(); $('chatIn').focus(); } });
+for (const id of ['jump', 'spin', 'dress', 'back', 'sit', 'music', 'chatBtn', 'chat']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
 
 // ---------- network (people who have this page open right now) ----------
 let lastSent = 0, lastKey = '';
 function presenceState() {
   return { v: 1, g: me.entered ? 1 : 0, n: me.name, d: me.doll, h: me.hat, t: me.top,
-           x: +me.pos.x.toFixed(2), z: +me.pos.z.toFixed(2), r: +me.yaw.toFixed(2), j: me.jumps, s: me.spins, m: me.moving ? 1 : 0, st: me.seat };
+           x: +me.pos.x.toFixed(2), z: +me.pos.z.toFixed(2), r: +me.yaw.toFixed(2), j: me.jumps, s: me.spins, m: me.moving ? 1 : 0, st: me.seat,
+           c: me.chat, ci: me.chatN };
 }
 function sendPresence(force) {
   if (!roomApi || !me.entered) return;
@@ -605,7 +674,7 @@ function syncPeers(peers) {
     if (!o || o.doll.idx !== di) {
       if (o) scene.remove(o.doll.root);
       const a = makeAvatar(di, h, t);
-      o = { ...a, h, t, j: s.j, sp: s.s, target: new THREE.Vector3(), yaw: 0, tag: null };
+      o = { ...a, h, t, j: s.j, sp: s.s, target: new THREE.Vector3(), yaw: 0, tag: null, ci: s.ci, chatUntil: 0, di };
       a.doll.root.position.set(num(s.x, 0, -8, 8), 0, num(s.z, 0, -6, 6));
       others.set(p.peer, o);
     }
@@ -614,10 +683,14 @@ function syncPeers(peers) {
     if (typeof s.s === 'number' && s.s !== o.sp) { o.sp = s.s; if (o.anim.spinT < 0) o.anim.spinT = 0; }
     o.target.set(num(s.x, 0, -8, 8), 0, num(s.z, 0, -6, 6)); o.yaw = num(s.r, 0, -100, 100); o.moving = s.m === 1;
     o.name = typeof s.n === 'string' ? s.n.slice(0, 12) : '';
+    o.di = di;
+    if (typeof s.ci === 'number' && s.ci !== o.ci && typeof s.c === 'string' && s.c) {
+      o.ci = s.ci; o.chat = s.c.slice(0, 40); o.chatUntil = performance.now() + 6000; addLog(o.name || '朋友', o.chat, di);
+    }
     o.seat = (typeof s.st === 'number' && s.st >= 0 && s.st < SEATS.length) ? Math.round(s.st) : -1;
     o.guest = p.guest;
   }
-  for (const [k, o] of others) if (!seen.has(k)) { scene.remove(o.doll.root); if (o.tag) o.tag.remove(); others.delete(k); }
+  for (const [k, o] of others) if (!seen.has(k)) { scene.remove(o.doll.root); if (o.tag) o.tag.remove(); if (o.bub) o.bub.remove(); others.delete(k); }
   $('count').textContent = '練舞室：' + (others.size + (me.entered ? 1 : 0)) + ' 人';
   updateNpcVisibility();
 }
@@ -643,7 +716,7 @@ function gotPeer(k, v) { if (!v || typeof v !== 'object') { peerMap.delete(k); }
       dbM.onChildAdded(list, sn => gotPeer(sn.key, sn.val()));
       dbM.onChildChanged(list, sn => gotPeer(sn.key, sn.val()));
       dbM.onChildRemoved(list, sn => gotPeer(sn.key, null));
-      dbM.onValue(dbM.ref(db, '.info/connected'), sn => { $('netc').textContent = sn.val() ? '多人連線中' : '連線中…'; });
+      dbM.onValue(dbM.ref(db, '.info/connected'), sn => { $('netc').textContent = sn.val() ? '多人連線中' : '連線中…'; $('netc').classList.toggle('ok', !!sn.val()); });
       roomApi = { presence: st => dbM.set(mine, st), leave: () => dbM.remove(mine) };
       $('net').textContent = '已連線，打開這個網址的人都會出現在練舞室';
       return;
@@ -663,13 +736,22 @@ setTimeout(() => { if (!roomApi && $('net').textContent === '正在連線…') $
 const tagsEl = $('tags');
 const tagFor = (o, cls) => { if (!o.tag) { o.tag = document.createElement('div'); o.tag.className = 'tag' + (cls ? ' ' + cls : ''); tagsEl.append(o.tag); } return o.tag; };
 const tmp = new THREE.Vector3();
-function placeTag(o, pos, text) {
+function placeTag(o, pos, text, di) {
   const el = tagFor(o, o === me ? 'me' : '');
   if (el.textContent !== text) el.textContent = text;
+  const c = TAGC[di] || TAGC[0]; if (el.dataset.c !== c) { el.dataset.c = c; el.style.setProperty('--tc', c); }
   tmp.set(pos.x, 1.18 + pos.y, pos.z).project(camera);
   const vis = tmp.z < 1 && Math.abs(tmp.x) < 1.2 && Math.abs(tmp.y) < 1.2;
   el.style.display = vis ? '' : 'none';
-  if (vis) el.style.left = ((tmp.x + 1) / 2 * innerWidth) + 'px', el.style.top = ((1 - tmp.y) / 2 * innerHeight) + 'px';
+  const sx = (tmp.x + 1) / 2 * innerWidth, sy = (1 - tmp.y) / 2 * innerHeight;
+  if (vis) el.style.left = sx + 'px', el.style.top = sy + 'px';
+  // 頭上對話框
+  const talking = vis && o.chat && performance.now() < (o.chatUntil || 0);
+  if (talking) {
+    if (!o.bub) { o.bub = document.createElement('div'); o.bub.className = 'bubble'; tagsEl.append(o.bub); }
+    if (o.bub.textContent !== o.chat) { o.bub.textContent = o.chat; o.bub.style.animation = 'none'; void o.bub.offsetWidth; o.bub.style.animation = ''; }
+    o.bub.style.setProperty('--tc', c); o.bub.style.display = ''; o.bub.style.left = sx + 'px'; o.bub.style.top = (sy - 34) + 'px';
+  } else if (o.bub) o.bub.style.display = 'none';
 }
 
 // ---------- loop ----------
@@ -751,18 +833,18 @@ function tick() {
       want.x = Math.min(7.6, Math.max(6.5, want.x));
     }
     camera.position.lerp(want, 1 - Math.exp(-dt * 8)); camera.lookAt(target);
-    placeTag(me, me.avatar.root.position, me.name);
+    placeTag(me, me.avatar.root.position, me.name, me.doll);
   } else {
     lobbyT += dt * 0.08;
     camera.position.set(Math.sin(lobbyT) * 6.5, 3.0, 3.5 + Math.cos(lobbyT) * 1.5); camera.lookAt(0, 0.6, -1);
-    if (me.tag) me.tag.style.display = 'none';
+    if (me.tag) me.tag.style.display = 'none'; if (me.bub) me.bub.style.display = 'none';
   }
   for (const o of others.values()) {
     const p = o.doll.root.position;
     if (o.seat >= 0) { const st = SEATS[o.seat]; p.set(st.x, st.y, st.z); o.doll.root.rotation.y = st.yaw; }
     else { p.lerp(o.target, 1 - Math.exp(-dt * 10)); p.y = 0; o.doll.root.rotation.y = angLerp(o.doll.root.rotation.y, o.yaw, Math.min(1, dt * 10)); }
     animate(o.anim, dt, o.moving, o.seat >= 0);
-    placeTag(o, p, o.name || '朋友');
+    placeTag(o, p, o.name || '朋友', o.di);
   }
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
