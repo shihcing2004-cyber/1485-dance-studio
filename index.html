@@ -58,8 +58,14 @@ button.chip:active{transform:translateY(1px)}
 #music{background:linear-gradient(135deg,#a58ce0,#7f9cf0);color:#fff}
 #music.playing{animation:beat 1s ease-in-out infinite}
 @keyframes beat{50%{transform:scale(1.06)}}
-#idBtn{background:#fff;color:var(--ink);border:2px solid #c9cdd3}
-#idBtn.off{color:#9aa0aa;text-decoration:line-through}
+#who{cursor:pointer;user-select:none;-webkit-user-select:none;transition:filter .2s}
+#who .sw{position:relative;width:38px;height:22px;border-radius:999px;background:rgba(255,255,255,.95);margin-left:4px;flex:none;box-shadow:inset 0 1px 3px rgba(0,0,0,.15)}
+#who .sw::before{content:"ID";position:absolute;left:5px;top:50%;transform:translateY(-50%);font-size:9px;font-weight:900;color:var(--tc,#f27a9b);transition:opacity .2s}
+#who .sw::after{content:"";position:absolute;top:3px;right:3px;width:16px;height:16px;border-radius:50%;background:var(--tc,#f27a9b);transition:right .2s,background .2s}
+body.noTags #who{filter:saturate(.35) brightness(1.05)}
+body.noTags #who .sw{background:rgba(255,255,255,.55)}
+body.noTags #who .sw::before{opacity:0}
+body.noTags #who .sw::after{right:19px;background:#fff}
 body.noTags .tag{visibility:hidden!important}
 #chatBtn{background:rgba(255,215,106,.95);color:#5a3d00;font-size:22px}
 /* 聊天紀錄：右手邊、淡淡的，不擋畫面，也不擋手指 */
@@ -142,12 +148,11 @@ a.btn{text-decoration:none}
 
 <div id="hud">
   <div class="top">
-    <span class="chip" id="who"></span>
+    <span class="chip" id="who" role="switch" title="點一下開關頭上的 ID"></span>
     <span class="chip" id="count">練習室：1 人</span>
     <span class="chip" id="netc">單人模式</span>
     <button class="chip" id="back">換Doll</button>
     <button class="chip" id="music">♪ dot 歌單</button>
-    <button class="chip" id="idBtn">ID 開</button>
   </div>
   <div id="chatLog"></div>
   <div class="hint" id="hint">走進右後方的更衣室就能換衣服</div>
@@ -626,7 +631,8 @@ $('go').onclick = () => {
   $('lobby').style.display = 'none'; $('hud').classList.add('on');
   const who = $('who'), wi = document.createElement('img'), wn = document.createElement('span'), ws = document.createElement('small');
   wi.src = thumbUrls[me.doll]; wi.alt = ''; wn.textContent = me.name; ws.textContent = SPEC.dolls[me.doll].name;
-  who.replaceChildren(wi, wn, ws); who.style.setProperty('--tc', TAGC[me.doll] || TAGC[0]);
+  const wsw = document.createElement('span'); wsw.className = 'sw';
+  who.replaceChildren(wi, wn, ws, wsw); who.style.setProperty('--tc', TAGC[me.doll] || TAGC[0]);
   if (me.tag) me.tag.style.setProperty('--tc', TAGC[me.doll] || TAGC[0]);
   autoMusic();
   showHint('走進右後方的更衣室就能換衣服', 4500);
@@ -788,11 +794,11 @@ $('chatIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isCom
 function placeChat() {}
 $('chatBtn').onclick = () => { const c = $('chat'); c.classList.toggle('on'); placeChat(); if (c.classList.contains('on')) $('chatIn').focus(); };
 addEventListener('keydown', e => { if (e.key === 'Enter' && me.entered && e.target.tagName !== 'INPUT') { $('chat').classList.add('on'); placeChat(); $('chatIn').focus(); } });
-// ID 名牌開關（只影響自己的畫面，記在這支手機）
-const setIds = on => { document.body.classList.toggle('noTags', !on); $('idBtn').classList.toggle('off', !on); $('idBtn').textContent = on ? 'ID 開' : 'ID 關'; try { localStorage.setItem('l1485_ids', on ? '1' : '0'); } catch (e) {} };
+// ID 名牌開關：點左上角自己的 ID（只影響自己的畫面，記在這支手機）
+const setIds = on => { document.body.classList.toggle('noTags', !on); $('who').setAttribute('aria-checked', String(on)); try { localStorage.setItem('l1485_ids', on ? '1' : '0'); } catch (e) {} };
 setIds((() => { try { return localStorage.getItem('l1485_ids') !== '0'; } catch (e) { return true; } })());
-$('idBtn').onclick = () => setIds(document.body.classList.contains('noTags'));
-for (const id of ['jump', 'spin', 'dress', 'back', 'sit', 'music', 'idBtn', 'chatBtn', 'chat']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
+$('who').onclick = () => { const on = document.body.classList.contains('noTags'); setIds(on); showHint(on ? '頭上的 ID 打開了' : '頭上的 ID 關起來了', 1500); };
+for (const id of ['jump', 'spin', 'dress', 'back', 'sit', 'music', 'who', 'chatBtn', 'chat']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
 
 // ---------- network (people who have this page open right now) ----------
 let lastSent = 0, lastKey = '';
