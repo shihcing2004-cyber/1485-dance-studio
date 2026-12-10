@@ -155,8 +155,8 @@ a.btn{text-decoration:none}
   <div class="acts">
     <button class="round small" id="dress">換衣服</button>
     <button class="round small" id="sit">坐下</button>
-    <button class="round small" id="spin">轉圈</button>
     <button class="round small" id="chatBtn" aria-label="聊天">💬</button>
+    <button class="round small" id="spin">轉圈</button>
     <button class="round" id="jump">跳</button>
   </div>
   <div id="chat"><div class="chatRow"><input type="text" id="chatIn" maxlength="40" placeholder="說點什麼…" autocomplete="off" enterkeyhint="send"><button class="btn" id="chatSend">送出</button><button class="btn x" id="chatX" aria-label="關閉">✕</button></div></div>
@@ -745,6 +745,8 @@ function autoMusic() {   // 按「進入練習室」時順便開始放歌（瀏�
   else if (!store.get('askedList', false)) { store.set('askedList', true); startMusic(); }
 }
 $('music').onclick = () => { if ($('mp').classList.contains('on') && $('mp').classList.contains('mini')) { $('mp').classList.remove('mini'); return; } startMusic(); };
+// 走出 EXIT 才停歌；換Doll、廁所、電腦、更衣室都不會打斷
+function stopMusic() { $('mpFrame').replaceChildren(); $('mp').classList.remove('on', 'mini'); $('music').classList.remove('playing'); }
 $('mpClose').onclick = () => { if ($('mpFrame').firstChild) $('mp').classList.add('mini'); else $('mp').classList.remove('on'); };
 $('mpSave').onclick = () => { const id = playlistId($('mpUrl').value.trim()); if (!id) { $('mpUrl').value = ''; $('mpUrl').placeholder = '看起來不是歌單連結，再貼一次'; return; } store.set('dotList', $('mpUrl').value.trim()); $('mpFrame').replaceChildren(); startMusic(); $('music').classList.add('playing'); };
 const lookEnd = e => { if (e.pointerId === look.id) look.id = null; };
@@ -765,7 +767,7 @@ $('sit').onclick = () => {
   me.seat = i; const st = SEATS[i]; me.pos.set(st.x, 0, st.z); me.yaw = st.yaw; camYaw = Math.PI / 2; $('wardrobe').classList.remove('on'); sendPresence(true);
 };
 $('byeStay').onclick = () => { $('bye').classList.remove('on'); me.pos.set(EXIT_X, 0, 4.6); me.yaw = Math.PI; me.wcCd = 1.5; sendPresence(true); };
-$('byeGo').onclick = () => { $('bye').classList.remove('on'); me.pos.set(EXIT_X, 0, 4.6); $('back').onclick(); };
+$('byeGo').onclick = () => { $('bye').classList.remove('on'); me.pos.set(EXIT_X, 0, 4.6); stopMusic(); $('back').onclick(); };
 $('wcBack').onclick = () => { $('wc').classList.remove('on'); me.pos.set((Math.random() - 0.5) * 2, 0, 0.5); me.yaw = Math.PI; me.wcCd = 1.5; sendPresence(true); };
 // ---------- chat ----------
 function addLog(name, text, doll) {
