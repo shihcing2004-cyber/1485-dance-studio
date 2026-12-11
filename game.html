@@ -1199,7 +1199,7 @@ const STANDEES = [['xiumin', 'XIUMIN', '金珉碩'], ['suho', 'SUHO', '金俊勉
   disc.rotation.x = -Math.PI / 2; disc.position.y = 0.015; ex.add(disc);
   const col = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 2.4, 32, 1, true), new THREE.MeshBasicMaterial({ color: '#ffe9a8', transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false, fog: false }));
   col.position.y = 1.2; ex.add(col);
-  const exSign = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.24), new THREE.MeshBasicMaterial({ map: signTex('保母車・回去', '#ffd76a', '#3d3340', 512, 128, 56), transparent: true, fog: false }));
+  const exSign = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.24), new THREE.MeshBasicMaterial({ map: signTex('保母車', '#ffd76a', '#3d3340', 512, 128, 56), transparent: true, fog: false }));
   exSign.position.y = 1.55; ex.add(exSign); mama.userData.exit = { ring, col, sign: exSign };
   // 8 個真人立牌框：照片放在 assets/standees/<名字>.png（沒放的話先顯示剪影）
   const loader = new THREE.TextureLoader();
