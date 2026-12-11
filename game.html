@@ -174,6 +174,11 @@ a.btn{text-decoration:none}
 .row{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scroll-snap-type:x mandatory}
 .opt{flex:none;scroll-snap-align:start;border:2px solid #ead7d9;background:#fff;border-radius:14px;padding:6px 12px;font:inherit;font-size:14px;font-weight:700;color:var(--ink);min-height:44px;cursor:pointer;display:flex;align-items:center;gap:6px}
 .opt[aria-pressed=true]{border-color:var(--pink);background:#ffe9ef}
+.wtabs{display:flex;flex-wrap:wrap;gap:5px;padding:2px 0 8px}#wopts{flex-wrap:wrap;overflow:visible;scroll-snap-type:none}
+.wtab{flex:none;border:0;background:#f3e4e7;color:#8a6b72;border-radius:999px;padding:7px 11px;font:inherit;font-size:13px;font-weight:800;min-height:36px;cursor:pointer;position:relative}
+.wtab[aria-selected=true]{background:var(--pink);color:#fff}
+.wtab.has::after{content:'';position:absolute;right:5px;top:5px;width:7px;height:7px;border-radius:50%;background:#7ac38f;border:1.5px solid #fff}
+.wfoot{display:flex;gap:10px;margin-top:4px}.wfoot .btn{flex:1}
 .sw{width:18px;height:18px;border-radius:50%;border:1px solid rgba(0,0,0,.15);flex:none}
 .hint{position:absolute;left:50%;top:60px;transform:translateX(-50%);background:rgba(58,42,48,.75);color:#fff;border-radius:999px;padding:6px 14px;font-size:14px;white-space:nowrap;opacity:0;transition:opacity .4s}
 .hint.on{opacity:1}
@@ -262,11 +267,9 @@ a.btn{text-decoration:none}
 
 <div id="wardrobe">
   <h2>更衣室</h2>
-  <label>帽子</label>
-  <div class="row" id="hats"></div>
-  <label>衣服</label>
-  <div class="row" id="tops"></div>
-  <button class="btn wide ghost" id="closeW">換好了</button>
+  <div class="wtabs" id="wtabs"></div>
+  <div class="row" id="wopts"></div>
+  <div class="wfoot"><button class="btn ghost" id="undressW">全部脫掉</button><button class="btn" id="closeW">換好了</button></div>
 </div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -573,8 +576,38 @@ const TEX = {
   hoodie: canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#c3b9ec'; g.fillRect(0, 0, w, h); g.translate(64, 64); g.fillStyle = '#3f5bc9'; for (let i = 0; i < 9; i++) { g.rotate(Math.PI * 2 / 9); g.beginPath(); g.moveTo(0, 0); g.lineTo(28, -6); g.lineTo(34, 4); g.closePath(); g.fill(); } g.fillStyle = '#e9ecff'; g.beginPath(); g.arc(0, 0, 9, 0, 7); g.fill(); }),
   fzBlue: fuzz('#a9cdea', ['#ffffff', '#7fb2dc']), fzWhite: fuzz('#f6f5f2', ['#ffffff', '#dcdad4']),
   fzBear: fuzz('#c79a72', ['#e2bf98', '#a87a53']), fzBlack: fuzz('#202024', ['#3a3a40', '#000000']),
-  fzRed: fuzz('#d22f3c', ['#f0525e', '#a51d2a']), fzSnow: fuzz('#fbfaf7', ['#ffffff', '#e6e2da'])
+  fzRed: fuzz('#d22f3c', ['#f0525e', '#a51d2a']), fzSnow: fuzz('#fbfaf7', ['#ffffff', '#e6e2da']),
+  // 都子公主裝：前胸那塊亮面皮革（只有這塊不透明，疊在黑 T 外面）
+  yoke: canvasTex(512, 256, (g, w, h) => { const c = w * 0.75, gr = g.createLinearGradient(c - 110, 0, c + 110, 0); gr.addColorStop(0, '#060607'); gr.addColorStop(0.35, '#3a3a40'); gr.addColorStop(0.5, '#141416'); gr.addColorStop(0.7, '#2c2c31'); gr.addColorStop(1, '#060607');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(c - 150, 0); g.lineTo(c + 150, 0); g.lineTo(c + 150, h * 0.2); g.bezierCurveTo(c + 110, h * 0.42, c + 30, h * 0.36, c, h * 0.5); g.bezierCurveTo(c - 30, h * 0.36, c - 110, h * 0.42, c - 150, h * 0.2); g.closePath(); g.fill();
+    g.fillRect(0, 0, w, h * 0.12); g.strokeStyle = 'rgba(200,200,210,.55)'; g.setLineDash([5, 5]); g.lineWidth = 2; g.beginPath(); g.moveTo(c - 140, h * 0.2); g.bezierCurveTo(c - 104, h * 0.39, c - 28, h * 0.33, c, h * 0.46); g.bezierCurveTo(c + 28, h * 0.33, c + 104, h * 0.39, c + 140, h * 0.2); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.5)'; g.setLineDash([]); g.lineWidth = 5; g.beginPath(); g.moveTo(c - 70, h * 0.16); g.quadraticCurveTo(c - 40, h * 0.26, c - 20, h * 0.3); g.stroke(); }),
+  // 黃色韓式制服：西裝外套＋白襯衫 V 領＋領帶＋左胸校徽
+  school: canvasTex(512, 256, (g, w, h) => { const c = w * 0.75; g.fillStyle = '#f3c623'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.06)'; for (let x = 0; x < w; x += 6) g.fillRect(x, 0, 1, h);
+    g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(c - 46, 0); g.lineTo(c + 46, 0); g.lineTo(c, h * 0.62); g.closePath(); g.fill();
+    g.fillStyle = '#1f2a55'; g.beginPath(); g.moveTo(c - 9, h * 0.08); g.lineTo(c + 9, h * 0.08); g.lineTo(c + 14, h * 0.5); g.lineTo(c, h * 0.58); g.lineTo(c - 14, h * 0.5); g.closePath(); g.fill();
+    g.strokeStyle = '#c63a3a'; g.lineWidth = 4; for (let y = h * 0.14; y < h * 0.52; y += 16) { g.beginPath(); g.moveTo(c - 14, y + 6); g.lineTo(c + 14, y - 6); g.stroke(); }
+    g.strokeStyle = '#c99d10'; g.lineWidth = 4; g.beginPath(); g.moveTo(c - 46, 0); g.lineTo(c, h * 0.62); g.lineTo(c + 46, 0); g.stroke();
+    g.fillStyle = '#1f2a55'; g.beginPath(); g.moveTo(c + 62, h * 0.3); g.lineTo(c + 92, h * 0.3); g.lineTo(c + 92, h * 0.42); g.quadraticCurveTo(c + 77, h * 0.5, c + 62, h * 0.42); g.closePath(); g.fill();
+    g.fillStyle = '#f3c623'; g.font = '900 16px sans-serif'; g.textAlign = 'center'; g.fillText('EXO', c + 77, h * 0.4);
+    g.fillStyle = '#ffffff'; g.fillRect(c - 92, h * 0.34, 34, 10); g.fillStyle = '#1f2a55'; for (const y of [0.7, 0.86]) { g.beginPath(); g.arc(c + 10, h * y, 6, 0, 7); g.fill(); } }),
+  plaid: canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#2b3350'; g.fillRect(0, 0, w, h); g.globalAlpha = 0.45; g.fillStyle = '#6b7290'; for (let i = 0; i < w; i += 32) { g.fillRect(i, 0, 12, h); g.fillRect(0, i, w, 12); } g.globalAlpha = 0.8; g.fillStyle = '#c63a3a'; for (let i = 20; i < w; i += 32) { g.fillRect(i, 0, 2, h); g.fillRect(0, i, w, 2); } g.globalAlpha = 1; }, [3, 3]),
+  // 橘色立領外套：中間拉鍊＋兩個口袋
+  orange: canvasTex(512, 256, (g, w, h) => { const c = w * 0.75; g.fillStyle = '#f07a1e'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.08)'; for (let y = 0; y < h; y += 8) g.fillRect(0, y, w, 2);
+    g.fillStyle = '#d4d6dc'; g.fillRect(c - 3, 0, 6, h * 0.9); g.fillStyle = '#9ea2ab'; for (let y = 4; y < h * 0.9; y += 7) g.fillRect(c - 5, y, 10, 2); g.fillStyle = '#e6e8ec'; g.fillRect(c - 6, h * 0.12, 12, 22);
+    g.strokeStyle = '#b9560f'; g.lineWidth = 4; for (const x of [c - 78, c + 46]) { g.beginPath(); g.moveTo(x, h * 0.6); g.lineTo(x + 32, h * 0.55); g.stroke(); }
+    g.fillStyle = '#1b1b1e'; g.fillRect(c + 52, h * 0.26, 30, 8); }),
+  // 毛毛豹紋
+  leopard: canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#dba65e'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2600; i++) { g.fillStyle = ['#f0c27e', '#b98443', '#e8b46a'][i % 3]; g.globalAlpha = 0.4; g.fillRect(Math.random() * w, Math.random() * h, 2, 4); } g.globalAlpha = 1;
+    for (let i = 0; i < 60; i++) { const x = Math.random() * w, y = Math.random() * h, r = 5 + Math.random() * 3; g.fillStyle = '#a8692c'; g.beginPath(); g.ellipse(x, y, r, r * 0.8, Math.random() * 3, 0, 7); g.fill();
+      g.fillStyle = '#24170e'; for (let k = 0; k < 4; k++) { const a = k * 1.6 + Math.random() * 0.6; g.beginPath(); g.ellipse(x + Math.cos(a) * (r + 1.5), y + Math.sin(a) * (r + 1.5), 3.2, 1.8, a + Math.PI / 2, 0, 7); g.fill(); } } }, [3, 2]),
+  // 粉紅閃亮披風
+  glitter: canvasTex(256, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#f7a8c8'); gr.addColorStop(1, '#ee7fb0'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) { g.fillStyle = ['#ffffff', '#ffe3f0', '#ffd36b', '#ffb6dc'][i % 4]; g.globalAlpha = 0.5 + Math.random() * 0.5; const r = Math.random() * 1.8 + 0.4; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, r, 0, 7); g.fill(); }
+    g.globalAlpha = 1; g.fillStyle = '#ffffff'; for (let i = 0; i < 14; i++) { const x = Math.random() * w, y = Math.random() * h, r = 5 + Math.random() * 4; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r * 0.25, y); g.lineTo(x, y + r); g.lineTo(x - r * 0.25, y); g.fill(); g.beginPath(); g.moveTo(x - r, y); g.lineTo(x, y + r * 0.25); g.lineTo(x + r, y); g.lineTo(x, y - r * 0.25); g.fill(); } }, [2, 2])
 };
+TEX.yoke.wrapS = THREE.ClampToEdgeWrapping;
 // 聖誕：毛茸茸的白毛邊＝一圈小毛球
 const G_CAPE = new THREE.SphereGeometry(0.5, 28, 20, 0, Math.PI, 0, Math.PI * 0.62);   // 只有背面那半邊、上面一段
 function puffRing(add, m, c, rx, rz, n, r, ang0 = 0, ang1 = Math.PI * 2) {
@@ -589,19 +622,41 @@ const HATS = [
   { name: '白兔毛帽', sw: '#f6f5f2', m: () => texM(TEX.fzWhite, 1), ears: 'bunny' },
   { name: '熊熊毛帽', sw: '#c79a72', m: () => texM(TEX.fzBear, 1), ears: 'round' },
   { name: '黑熊耳帽', sw: '#202024', m: () => texM(TEX.fzBlack, 1), ears: 'round' },
-  { name: '帽T 帽子', sw: '#c3b9ec', hood: true },
-  { name: '聖誕帽', sw: '#d22f3c', santa: true }
+  { name: '聖誕帽', sw: '#d22f3c', santa: true },
+  { name: '公主皇冠', sw: '#f2c94c', crown: true }
 ];
 const TOPS = [
   { name: '不穿', sw: '#ffffff' },
-  { name: '黑色舞台夾克', sw: '#121216', m: () => texM(TEX.stageB, 0.5), inner: '#f5f5f2', trim: '#d4d7de' },
-  { name: '白色舞台夾克', sw: '#eceef2', m: () => texM(TEX.stageW, 0.5), inner: '#1a1a1e', trim: '#9aa0ab' },
-  { name: '條紋棒球衣', sw: '#15161a', m: () => texM(TEX.pin, 0.8), inner: '#ffffff', trim: '#ffffff' },
-  { name: '條紋橄欖球衫', sw: '#1d2850', m: () => texM(TEX.rugby, 0.9), collar: true },
-  { name: '紫色帽T', sw: '#c3b9ec', m: () => texM(TEX.hoodie, 0.95), hoodBack: true, pants: true },
-  { name: '聖誕披風', sw: '#d22f3c', cape: true }
+  { name: '黑色舞台夾克', cat: 'coat', sw: '#121216', m: () => texM(TEX.stageB, 0.5), inner: '#f5f5f2', trim: '#d4d7de' },
+  { name: '白色舞台夾克', cat: 'coat', sw: '#eceef2', m: () => texM(TEX.stageW, 0.5), inner: '#1a1a1e', trim: '#9aa0ab' },
+  { name: '條紋棒球衣', cat: 'top', sw: '#15161a', m: () => texM(TEX.pin, 0.8), inner: '#ffffff', trim: '#ffffff' },
+  { name: '條紋橄欖球衫', cat: 'top', sw: '#1d2850', m: () => texM(TEX.rugby, 0.9), collar: true },
+  { name: '紫色帽T', cat: 'set', sw: '#c3b9ec', m: () => texM(TEX.hoodie, 0.95), hood: '#c3b9ec', pants: '#c3b9ec' },
+  { name: '都子公主裝（鵝王特製）', cat: 'set', sw: '#111114', m: () => mat('#17171a', 0.95), puff: true, yoke: true, pants: '#131316' },
+  { name: '黃色韓式高中制服', cat: 'set', sw: '#f3c623', m: () => texM(TEX.school, 0.85), school: true, pants: () => texM(TEX.plaid, 0.9) },
+  { name: '橘色立領外套', cat: 'coat', sw: '#f07a1e', m: () => texM(TEX.orange, 0.7), stand: '#f07a1e' },
+  { name: '毛毛豹紋外套', cat: 'coat', sw: '#d39b52', m: () => texM(TEX.leopard, 1), inner: '#1b1b1e', trim: '#6b4a26', fluff: true }
 ];
-function applyOutfit(doll, hat, top) {
+const CAPES = [
+  { name: '不披', sw: '#ffffff' },
+  { name: '聖誕披風', sw: '#d22f3c', santa: true },
+  { name: '粉紅閃亮披風', sw: '#f59ac0', pink: true }
+];
+const ACCS = [{ name: '眼鏡', sw: '#2a2a2e', bit: 1 }, { name: '魔法棒', sw: '#f59ac0', bit: 2 }];
+// 每隻 Doll 眼睛的位置（戴眼鏡用；spec 座標）
+const EYES = { bunny: [0.128, 0.63, 0.275], puppy: [0.128, 0.652, 0.262], bird: [0.123, 0.44, 0.37], bear: [0.129, 0.605, 0.298], chick: [0.13, 0.775, 0.258] };
+const G_STAR = (() => { const sh = new THREE.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.42 : 1, a = Math.PI / 2 + i * Math.PI / 5; i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); } sh.closePath();
+  return new THREE.ExtrudeGeometry(sh, { depth: 0.35, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.12, bevelSegments: 2 }).center(); })();
+const G_HOOD = new THREE.SphereGeometry(0.5, 24, 16, 0, Math.PI, 0, Math.PI * 0.75);
+const G_RING = new THREE.CylinderGeometry(0.5, 0.56, 1, 28, 1, true);
+function puffSleeve(g, arm, m, doll) {   // 都子公主裝的大泡泡袖：肩膀一大顆＋一圈皺褶
+  const top = new THREE.Vector3(0, arm.scale.y * 0.18, 0).applyQuaternion(arm.quaternion).add(arm.position);
+  const k = SPEC.dolls[doll.idx].id === 'bird' ? 1.15 : 1, r = Math.max(arm.scale.x, arm.scale.z) * k;
+  const big = new THREE.Mesh(G.sphere, m); big.position.copy(top); big.scale.set(r * 2.1, arm.scale.y * 0.95 * k, r * 2.1); big.castShadow = true; g.add(big); doll.sleeves.push(big);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; const l = new THREE.Mesh(G.sphere, m); l.position.copy(top).add(new THREE.Vector3(Math.cos(a) * r * 0.75, arm.scale.y * 0.18 + (i % 2) * 0.02, Math.sin(a) * r * 0.75)); l.scale.set(r * 1.05, arm.scale.y * 0.55 * k, r * 1.05); l.castShadow = true; g.add(l); doll.sleeves.push(l); }
+  const band = new THREE.Mesh(G.cyl, m); band.position.copy(new THREE.Vector3(0, -arm.scale.y * 0.12, 0).applyQuaternion(arm.quaternion).add(arm.position)); band.quaternion.copy(arm.quaternion); band.scale.set(r * 1.25, 0.03, r * 1.25); g.add(band); doll.sleeves.push(band);
+}
+function applyOutfit(doll, hat, top, cape = 0, acc = 0) {
   doll.outfit.clear();
   for (const s of doll.sleeves) s.parent && s.parent.remove(s);
   doll.sleeves = [];
@@ -610,8 +665,9 @@ function applyOutfit(doll, hat, top) {
   const hc = V(A.headC), hs = new THREE.Vector3(...A.headS), bc = V(A.bodyC), bs = new THREE.Vector3(...A.bodyS);
   const add = (geo, m, p, s, rx = 0, rz = 0) => { const o = new THREE.Mesh(G[geo], m); o.position.copy(p); o.scale.copy(s); o.rotation.set(rx, 0, rz); o.castShadow = true; doll.outfit.add(o); return o; };
   const T = TOPS[top] || TOPS[0];
-  for (const m of doll.deco) m.visible = !T.m && !T.cape;
-  if (T.cape) {   // 紅色毛毛披風：從肩膀披到背後，領口和下擺都是白色毛球邊
+  const C = CAPES[cape] || CAPES[0];
+  for (const m of doll.deco) m.visible = !T.m && !C.santa && !C.pink;
+  if (C.santa) {   // 紅色毛毛披風：從肩膀披到背後，領口和下擺都是白色毛球邊
     const red = texM(TEX.fzRed, 1).clone(); red.side = THREE.DoubleSide; const snow = texM(TEX.fzSnow, 1);
     const shell = new THREE.Mesh(G_CAPE, red); shell.position.set(bc.x, bc.y + bs.y * 0.08, bc.z + bs.z * 0.04);
     shell.scale.set(bs.x * 1.2, bs.y * 1.22, bs.z * 1.25); shell.castShadow = true; doll.outfit.add(shell);
@@ -623,11 +679,21 @@ function applyOutfit(doll, hat, top) {
     // 前面兩顆小毛球綁帶
     for (const sx of [-1, 1]) add('sphere', snow, new THREE.Vector3(bc.x + sx * 0.045, bc.y + bs.y * 0.36, bc.z - bs.z * 0.46), new THREE.Vector3(0.075, 0.075, 0.075));
   }   // 穿上衣服就把肚子圖案、披肩、背帶等藏起來
+  if (C.pink) {   // 粉紅閃亮披風：亮亮的布＋金色鍊子＋前面粉紅蝴蝶結
+    const pm = new THREE.MeshStandardMaterial({ map: TEX.glitter, roughness: 0.35, metalness: 0.35, emissive: '#ff8fc0', emissiveIntensity: 0.18, side: THREE.DoubleSide });
+    const shell = new THREE.Mesh(G_CAPE, pm); shell.position.set(bc.x, bc.y + bs.y * 0.1, bc.z + bs.z * 0.04); shell.scale.set(bs.x * 1.22, bs.y * 1.3, bs.z * 1.28); shell.castShadow = true; doll.outfit.add(shell);
+    const gold = mat('#f2c94c', 0.3, 0.8);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.035, 8, 32), gold); ring.position.set(bc.x, bc.y + bs.y * 0.47, bc.z); ring.rotation.x = Math.PI / 2; ring.scale.set(bs.x * 0.86, bs.z * 0.86, 0.6); doll.outfit.add(ring);
+    const bow = mat('#ff5fa2', 0.5), fz = bc.z - bs.z * 0.44, by = bc.y + bs.y * 0.43;
+    for (const sx of [-1, 1]) add('sphere', bow, new THREE.Vector3(bc.x + sx * 0.06, by, fz), new THREE.Vector3(0.1, 0.07, 0.04), 0, sx * 0.4);
+    add('sphere', bow, new THREE.Vector3(bc.x, by, fz - 0.01), new THREE.Vector3(0.04, 0.045, 0.04));
+  }
   if (T.m) {
     const m = T.m();
     add('sphere', m, bc.clone().add(new THREE.Vector3(0, 0.01, 0)), bs.clone().multiplyScalar(1.09));
     for (const g of [doll.armL, doll.armR]) {
       const arm = g.children[0]; if (!arm) continue;
+      if (T.puff) { puffSleeve(g, arm, m, doll); continue; }
       const sl = new THREE.Mesh(G.sphere, m); sl.position.copy(arm.position); sl.quaternion.copy(arm.quaternion);
       sl.scale.copy(arm.scale).multiplyScalar(1.14); sl.castShadow = true; g.add(sl); doll.sleeves.push(sl);
     }
@@ -643,10 +709,29 @@ function applyOutfit(doll, hat, top) {
       add('cube', mat('#2b3466', 0.7), front.clone().add(new THREE.Vector3(0, bs.y * 0.02, -0.012)), new THREE.Vector3(0.026, bs.y * 0.26, 0.012));
       add('cube', mat('#b8303f', 0.7), front.clone().add(new THREE.Vector3(0, bs.y * 0.02, -0.016)), new THREE.Vector3(0.007, bs.y * 0.24, 0.012));
     }
-    if (T.hoodBack && !(HATS[hat] && HATS[hat].hood)) add('sphere', m, new THREE.Vector3(hc.x, hc.y - hs.y * 0.32, hc.z + hs.z * 0.38), new THREE.Vector3(hs.x * 0.7, hs.y * 0.4, hs.z * 0.4));
-    if (T.pants) for (const g of [doll.footL, doll.footR]) {
+    const bird = SPEC.dolls[doll.idx].id === 'bird', neckY = bc.y + bs.y * (bird ? 0.3 : 0.47);
+    if (T.yoke) { const ym = new THREE.MeshStandardMaterial({ map: TEX.yoke, transparent: true, alphaTest: 0.5, roughness: 0.18, metalness: 0.45 }); add('sphere', ym, bc.clone().add(new THREE.Vector3(0, 0.012, 0)), bs.clone().multiplyScalar(1.115)); }
+    if (T.hood) {   // 連在衣服上的帽子：垂在背後，領口一圈接起來，前面兩條抽繩
+      const hm = m.clone(); hm.side = THREE.DoubleSide;
+      if (!bird) { const ring = new THREE.Mesh(G_RING, hm); ring.position.set(bc.x, neckY - 0.01, bc.z); ring.scale.set(bs.x * 0.82, 0.07, bs.z * 0.82); doll.outfit.add(ring); }
+      const hp = mat(T.hood, 0.95), hin = mat('#9f93d4', 1);   // 帽子垂在背上：外層＋裡面深一點的開口
+      const hz = bc.z + bs.z * (bird ? 0.42 : 0.5), hy = bc.y + bs.y * (bird ? 0.18 : 0.26);
+      add('sphere', hp, new THREE.Vector3(bc.x, hy, hz), new THREE.Vector3(bs.x * 0.72, bs.y * 0.52, bs.z * 0.3), -0.35).castShadow = true;
+      add('sphere', hin, new THREE.Vector3(bc.x, hy + bs.y * 0.12, hz - bs.z * 0.02), new THREE.Vector3(bs.x * 0.55, bs.y * 0.24, bs.z * 0.24), -0.35);
+      add('sphere', hp, new THREE.Vector3(bc.x, hy + bs.y * 0.2, hz - bs.z * 0.06), new THREE.Vector3(bs.x * 0.74, bs.y * 0.12, bs.z * 0.22), -0.35);
+      const str = mat('#f4f2f8', 0.8);
+      if (!bird) for (const sx of [-1, 1]) { add('cyl', str, new THREE.Vector3(bc.x + sx * bs.x * 0.09, neckY - bs.y * 0.17, bc.z - bs.z * 0.47), new THREE.Vector3(0.012, bs.y * 0.3, 0.012), 0.15);
+        add('sphere', str, new THREE.Vector3(bc.x + sx * bs.x * 0.09, neckY - bs.y * 0.33, bc.z - bs.z * 0.49), new THREE.Vector3(0.025, 0.035, 0.025)); }
+    }
+    if (T.stand && !bird) { const sm = mat(T.stand, 0.7); sm.side = THREE.DoubleSide; const ring = new THREE.Mesh(G_RING, sm); ring.position.set(bc.x, neckY + 0.02, bc.z); ring.scale.set(bs.x * 0.74, 0.12, bs.z * 0.74); ring.castShadow = true; doll.outfit.add(ring);
+      add('cube', mat('#d4d6dc', 0.3, 0.7), new THREE.Vector3(bc.x, neckY + 0.02, bc.z - bs.z * 0.38), new THREE.Vector3(0.012, 0.11, 0.012)); }
+    if (T.fluff) { if (bird) puffRing(add, m, new THREE.Vector3(bc.x, neckY, bc.z), bs.x * 0.47, bs.z * 0.47, 16, 0.1, 0.25, Math.PI - 0.25); else puffRing(add, m, new THREE.Vector3(bc.x, neckY, bc.z), bs.x * 0.44, bs.z * 0.44, 22, 0.09, Math.PI * 0.62, Math.PI * 2.38);
+      for (const g of [doll.armL, doll.armR]) { const arm = g.children[0]; if (!arm) continue; const cuff = new THREE.Mesh(G.sphere, m); cuff.quaternion.copy(arm.quaternion); cuff.position.copy(new THREE.Vector3(0, -arm.scale.y * 0.32, 0).applyQuaternion(arm.quaternion).add(arm.position)); cuff.scale.set(arm.scale.x * 1.35, arm.scale.y * 0.35, arm.scale.z * 1.35); g.add(cuff); doll.sleeves.push(cuff); } }
+    if (T.school && !bird) { const wc = mat('#ffffff', 0.7);   // 白襯衫領尖
+      for (const sx of [-1, 1]) add('sphere', wc, new THREE.Vector3(bc.x + sx * bs.x * 0.1, neckY - bs.y * 0.05, bc.z - bs.z * 0.47), new THREE.Vector3(0.09, 0.05, 0.02), 0, sx * 0.6); }
+    if (T.pants && SPEC.dolls[doll.idx].id !== 'bird') for (const g of [doll.footL, doll.footR]) {   // 鵝王腳是扁扁的蹼，就不穿褲管
       const f = g.children[0]; if (!f) continue;
-      const pl = new THREE.Mesh(G.sphere, mat('#c3b9ec', 0.95)); pl.position.copy(f.position).add(new THREE.Vector3(0, 0.03, 0));
+      const pl = new THREE.Mesh(G.sphere, typeof T.pants === 'function' ? T.pants() : mat(T.pants, 0.95)); pl.position.copy(f.position).add(new THREE.Vector3(0, 0.03, 0));
       pl.scale.copy(f.scale).multiply(new THREE.Vector3(1.12, 1.0, 1.08)); pl.castShadow = true; g.add(pl); doll.sleeves.push(pl);
     }
   }
@@ -659,8 +744,14 @@ function applyOutfit(doll, hat, top) {
       add('sphere', red, new THREE.Vector3(x, y, hc.z + hs.z * 0.04), new THREE.Vector3(r, r * 0.95, r)); }
     add('sphere', snow, new THREE.Vector3(x + hs.x * 0.08, y - hs.y * 0.02, hc.z + hs.z * 0.04), new THREE.Vector3(0.17, 0.17, 0.17));
     puffRing(add, snow, new THREE.Vector3(hc.x, hc.y + hs.y * 0.2, hc.z + hs.z * 0.02), hs.x * 0.54, hs.z * 0.54, 28, 0.1);
-  } else if (H.hood) {
-    add('sphere', mat('#c3b9ec', 0.95), new THREE.Vector3(hc.x, hc.y + hs.y * 0.03, hc.z + hs.z * 0.16), hs.clone().multiplyScalar(1.1));
+  } else if (H.crown) {   // 公主皇冠：金色、尖尖、前面一顆粉紅寶石，微微歪一邊
+    const cg = new THREE.Group(); cg.position.set(hc.x + hs.x * 0.06, hc.y + hs.y * 0.5, hc.z - hs.z * 0.06); cg.rotation.set(0.12, 0, -0.16); doll.outfit.add(cg);
+    const gold = mat('#f2c94c', 0.28, 0.85), R = Math.min(hs.x, hs.z) * 0.32;
+    const band = new THREE.Mesh(G_RING, gold); band.scale.set(R * 2, 0.08, R * 2); band.material = gold.clone(); band.material.side = THREE.DoubleSide; cg.add(band);
+    for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * 0.62 + Math.PI; const sp = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.11, 10), gold); sp.position.set(Math.cos(a) * R * 0.98, 0.085, Math.sin(a) * R * 0.98); cg.add(sp);
+      const pr = new THREE.Mesh(G.sphere, mat('#fff7fb', 0.25, 0.2)); pr.scale.setScalar(0.028); pr.position.set(Math.cos(a) * R * 0.98, 0.145, Math.sin(a) * R * 0.98); cg.add(pr); }
+    for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; const sp = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.07, 8), gold); sp.position.set(Math.cos(a) * R * 0.98, 0.06, Math.sin(a) * R * 0.98); cg.add(sp); }
+    const gem = new THREE.Mesh(G.sphere, new THREE.MeshStandardMaterial({ color: '#ff4f9a', roughness: 0.1, metalness: 0.3, emissive: '#ff4f9a', emissiveIntensity: 0.25 })); gem.scale.set(0.05, 0.06, 0.03); gem.position.set(0, 0.005, -R * 1.02); cg.add(gem);
   } else if (H.m) {
     const m = H.m();
     const top = new THREE.Vector3(hc.x, hc.y + hs.y * 0.25, hc.z + hs.z * 0.02);
@@ -674,10 +765,27 @@ function applyOutfit(doll, hat, top) {
     if (H.ears === 'bunny') for (const sx of [-1, 1]) add('sphere', m, new THREE.Vector3(hc.x + sx * hs.x * 0.2, ty + 0.17, hc.z), new THREE.Vector3(0.13, 0.42, 0.1), 0, sx * -0.15);
     if (H.ears === 'floppy') for (const sx of [-1, 1]) add('sphere', m, new THREE.Vector3(hc.x + sx * hs.x * 0.55, hc.y + hs.y * 0.18, hc.z), new THREE.Vector3(0.13, 0.36, 0.1), 0, sx * 0.5);
   }
+  const E = EYES[SPEC.dolls[doll.idx].id];
+  if (acc & 1 && E) {   // 圓框眼鏡
+    const fm = mat('#2a2a2e', 0.35, 0.4), gl = new THREE.MeshStandardMaterial({ color: '#dfefff', transparent: true, opacity: 0.18, roughness: 0.05 });
+    for (const sx of [-1, 1]) { const ex = sx * E[0], ez = -E[2] - 0.035, ry = -sx * 0.17;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.009, 8, 28), fm); rim.position.set(ex, E[1], ez); rim.rotation.y = ry; doll.outfit.add(rim);
+      const ln = new THREE.Mesh(new THREE.CircleGeometry(0.072, 24), gl); ln.position.set(ex, E[1], ez); ln.rotation.y = Math.PI + ry; doll.outfit.add(ln);
+      add('cube', fm, new THREE.Vector3(sx * (E[0] + 0.13), E[1] + 0.02, ez + 0.09), new THREE.Vector3(0.008, 0.01, 0.2), 0, 0).rotation.y = sx * 0.5; }
+    add('cube', fm, new THREE.Vector3(0, E[1] + 0.025, -E[2] - 0.05), new THREE.Vector3(E[0] * 2 - 0.15, 0.01, 0.01));
+  }
+  if (acc & 2) {   // 魔法棒：拿在右手，星星會發光
+    const g = doll.armR, arm = g.children[0];
+    if (arm) { const w = new THREE.Group(); w.position.copy(new THREE.Vector3(0, -arm.scale.y * 0.42, 0).applyQuaternion(arm.quaternion).add(arm.position)); w.rotation.x = -1.0; g.add(w); doll.sleeves.push(w);
+      const st = new THREE.Mesh(G.cyl, mat('#ffffff', 0.4)); st.scale.set(0.018, 0.32, 0.018); st.position.y = 0.12; w.add(st);
+      for (let i = 0; i < 4; i++) { const rb = new THREE.Mesh(G.cyl, mat('#ff8fc0', 0.4)); rb.scale.set(0.021, 0.018, 0.021); rb.position.y = 0.0 + i * 0.07; w.add(rb); }
+      const star = new THREE.Mesh(G_STAR, new THREE.MeshStandardMaterial({ color: '#ffd84a', roughness: 0.25, metalness: 0.5, emissive: '#ffcc33', emissiveIntensity: 0.45 })); star.scale.setScalar(0.075); star.position.y = 0.31; star.rotation.x = 1.0; w.add(star);
+      const hrt = new THREE.Mesh(G.sphere, new THREE.MeshStandardMaterial({ color: '#ff5fa2', emissive: '#ff5fa2', emissiveIntensity: 0.4 })); hrt.scale.setScalar(0.035); hrt.position.set(0, 0.31, -0.025); w.add(hrt); }
+  }
 }
 
 // ---------- players ----------
-const me = { name: store.get('name', ''), doll: store.get('doll', 0), hat: store.get('hat', 0), top: store.get('top', 0),
+const me = { name: store.get('name', ''), doll: store.get('doll', 0), hat: store.get('hat', 0), top: store.get('top', 0), cape: store.get('cape', 0), acc: store.get('acc', 0),
              pos: new THREE.Vector3(0, 0, 1.5), yaw: Math.PI, jumps: 0, spins: 0, entered: false, avatar: null, anim: null,
              seat: -1, vel: new THREE.Vector3(), bumpCd: 0, wcCd: 0 };
 const TAGC = ['#f08fb0', '#c98a5a', '#6fa8e0', '#a07ad8', '#f0b429'];   // 名牌顏色：勉兔 粉、燦狗 焦糖、鵝王 天藍、熊妮 紫、勳雞 黃
@@ -689,8 +797,8 @@ window.__pdrTeleport = (x, z) => { me.pos.set(x, 0, z); };
 window.__pdrPosterXY = () => { const P = [...posters.values()][0]; if (!P) return null; const v = P.mesh.position.clone().project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight, v.z]; };
 window.__pdrLook = (yaw, pitch) => { camYaw = yaw; if (pitch != null) camPitch = pitch; };
 
-function makeAvatar(i, hat, top) {
-  const doll = buildDoll(i); applyOutfit(doll, hat, top); scene.add(doll.root);
+function makeAvatar(i, hat, top, cape = 0, acc = 0) {
+  const doll = buildDoll(i); applyOutfit(doll, hat, top, cape, acc); scene.add(doll.root);
   return { doll, anim: makeAnim(doll) };
 }
 function spawnNpcs() {
@@ -760,7 +868,7 @@ $('go').onclick = () => {
   if (playersInRoom() >= maxPlayers()) { $('fullN').textContent = `現在已經有 ${maxPlayers()} 個人在練舞，晚點再來`; $('full').classList.add('on'); return; }
   me.name = n; store.set('name', n); store.set('doll', me.doll);
   if (me.avatar) scene.remove(me.avatar.root);
-  const a = makeAvatar(me.doll, me.hat, me.top); me.avatar = a.doll; me.anim = a.anim;
+  const a = makeAvatar(me.doll, me.hat, me.top, me.cape, me.acc); me.avatar = a.doll; me.anim = a.anim;
   me.pos.set((Math.random() - 0.5) * 3, 0, 1.5 + Math.random()); me.entered = true;
   $('lobby').style.display = 'none'; $('hud').classList.add('on');
   const who = $('who'), wi = document.createElement('img'), wn = document.createElement('span'), ws = document.createElement('small');
@@ -780,18 +888,35 @@ $('back').onclick = () => {
 };
 
 // ---------- wardrobe ----------
-function fillRow(el, list, key) {
-  el.innerHTML = '';
-  list.forEach((o, i) => {
+// 更衣室分類：一次只看一類，有穿的那類標一個小綠點
+const WCATS = [
+  { name: '套裝', key: 'top', list: TOPS, pick: o => o.cat === 'set' },
+  { name: '外套', key: 'top', list: TOPS, pick: o => o.cat === 'coat' },
+  { name: '上衣', key: 'top', list: TOPS, pick: o => o.cat === 'top' },
+  { name: '頭飾', key: 'hat', list: HATS, pick: (o, i) => i > 0 },
+  { name: '披風', key: 'cape', list: CAPES, pick: (o, i) => i > 0 },
+  { name: '配件', key: 'acc', list: ACCS, pick: () => true }
+];
+let wTab = 0;
+const wOn = (C, i) => C.key === 'acc' ? !!(me.acc & C.list[i].bit) : me[C.key] === i;
+function dressUp() { applyOutfit(me.avatar, me.hat, me.top, me.cape, me.acc); for (const k of ['hat', 'top', 'cape', 'acc']) store.set(k, me[k]); sendPresence(true); fillWardrobe(); }
+function fillWardrobe() {
+  const tabs = $('wtabs'); tabs.replaceChildren();
+  WCATS.forEach((C, ti) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'wtab'; b.textContent = C.name; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(ti === wTab));
+    if (C.list.some((o, i) => C.pick(o, i) && wOn(C, i))) b.classList.add('has'); b.onclick = () => { wTab = ti; fillWardrobe(); }; tabs.append(b); });
+  const C = WCATS[wTab], el = $('wopts'); el.replaceChildren();
+  C.list.forEach((o, i) => { if (!C.pick(o, i)) return;
     const b = document.createElement('button'); b.className = 'opt'; b.type = 'button';
     const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = o.sw;
     const t = document.createElement('span'); t.textContent = o.name; b.append(sw, t);
-    b.setAttribute('aria-pressed', String(me[key] === i));
-    b.onclick = () => { me[key] = i; store.set(key, i); applyOutfit(me.avatar, me.hat, me.top); fillRow(el, list, key); sendPresence(true); };
-    el.append(b);
-  });
+    const on = wOn(C, i); b.setAttribute('aria-pressed', String(on));
+    b.onclick = () => { if (C.key === 'acc') me.acc ^= o.bit; else me[C.key] = on ? 0 : i; dressUp(); };   // 再點一次＝脫掉
+    el.append(b); });
 }
-$('dress').onclick = () => { fillRow($('hats'), HATS, 'hat'); fillRow($('tops'), TOPS, 'top'); $('wardrobe').classList.add('on'); };
+$('dress').onclick = () => { fillWardrobe(); $('wardrobe').classList.add('on'); };
+$('undressW').onclick = () => { me.hat = me.top = me.cape = me.acc = 0; dressUp(); };
+window.__pdrDress = (h, t, c, a) => { me.hat = h; me.top = t; me.cape = c; me.acc = a; dressUp(); };
+window.__pdrNoNpc = () => npcs.forEach(n => n.doll.root.visible = false);
 $('closeW').onclick = () => $('wardrobe').classList.remove('on');
 
 // ---------- input ----------
@@ -961,7 +1086,7 @@ for (const id of ['jump', 'spin', 'dress', 'back', 'sit', 'who', 'chatBtn', 'cha
 // ---------- network (people who have this page open right now) ----------
 let lastSent = 0, lastKey = '';
 function presenceState() {
-  return { v: 1, g: me.entered ? 1 : 0, n: me.name, d: me.doll, h: me.hat, t: me.top,
+  return { v: 1, g: me.entered ? 1 : 0, n: me.name, d: me.doll, h: me.hat, t: me.top, cp: me.cape, ac: me.acc,
            x: +me.pos.x.toFixed(2), z: +me.pos.z.toFixed(2), r: +me.yaw.toFixed(2), j: me.jumps, s: me.spins, m: me.moving ? 1 : 0, st: me.seat,
            c: me.chat, ci: me.chatN, sc: me.scene };
 }
@@ -983,16 +1108,16 @@ function syncPeers(peers) {
     if (s.v !== 1 || s.g !== 1) continue;
     if ((s.sc || 'room') !== me.scene) continue;   // 在別的場景（例如 MAMA）的人先不顯示
     seen.add(p.peer);
-    const di = Math.round(num(s.d, 0, 0, SPEC.dolls.length - 1)), h = Math.round(num(s.h, 0, 0, HATS.length - 1)), t = Math.round(num(s.t, 0, 0, TOPS.length - 1));
+    const di = Math.round(num(s.d, 0, 0, SPEC.dolls.length - 1)), h = Math.round(num(s.h, 0, 0, HATS.length - 1)), t = Math.round(num(s.t, 0, 0, TOPS.length - 1)), cp = Math.round(num(s.cp, 0, 0, CAPES.length - 1)), ac = Math.round(num(s.ac, 0, 0, 3));
     let o = others.get(p.peer);
     if (!o || o.doll.idx !== di) {
       if (o) scene.remove(o.doll.root);
-      const a = makeAvatar(di, h, t);
-      o = { ...a, h, t, j: s.j, sp: s.s, target: new THREE.Vector3(), yaw: 0, tag: null, ci: s.ci, chatUntil: 0, di };
+      const a = makeAvatar(di, h, t, cp, ac);
+      o = { ...a, h, t, cp, ac, j: s.j, sp: s.s, target: new THREE.Vector3(), yaw: 0, tag: null, ci: s.ci, chatUntil: 0, di };
       a.doll.root.position.set(num(s.x, 0, -8, 8), 0, num(s.z, 0, -6, 6));
       others.set(p.peer, o);
     }
-    if (o.h !== h || o.t !== t) { o.h = h; o.t = t; applyOutfit(o.doll, h, t); }
+    if (o.h !== h || o.t !== t || o.cp !== cp || o.ac !== ac) { o.h = h; o.t = t; o.cp = cp; o.ac = ac; applyOutfit(o.doll, h, t, cp, ac); }
     if (typeof s.j === 'number' && s.j !== o.j) { o.j = s.j; if (o.anim.hopT < 0) o.anim.hopT = 0; }
     if (typeof s.s === 'number' && s.s !== o.sp) { o.sp = s.s; if (o.anim.spinT < 0) o.anim.spinT = 0; }
     o.target.set(num(s.x, 0, -8, 8), 0, num(s.z, 0, -6, 6)); o.yaw = num(s.r, 0, -100, 100); o.moving = s.m === 1;
