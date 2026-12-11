@@ -1067,7 +1067,7 @@ function eggClickable(group, key) { group.traverse(o => { if (o.isMesh) { o.user
   eggClickable(mc, 'mic');
 
   // 4) Kai 家的狗狗（偶爾從角落跑過去）
-  const dogC = [['#7a4a2b', '#5e3820'], ['#f1e9dc', '#d9cdb9'], ['#a0683f', '#7f4f2e'], ['#3a2a22', '#271b15'], ['#fbfaf7', '#ece6dc']];   // 前三隻 Kai 家，第四隻燦烈家的 Toben，第五隻世勳家的 Vivi（白色蓬蓬比熊）
+  const dogC = [['#7a4a2b', '#5e3820'], ['#f1e9dc', '#d9cdb9'], ['#a0683f', '#7f4f2e'], ['#3a2a22', '#271b15'], ['#fbfaf7', '#ece6dc'], ['#c9a27a', '#a8825c']];   // 前三隻 Kai 家，第四隻燦烈家的 Toben，第五隻世勳家的 Vivi（白色蓬蓬比熊），第六隻燦烈家的札特（顏色先猜）
   EGG.dogs = dogC.map(([c1, c2], i) => {
     const d = new THREE.Group(), fur = mat(c1, 1), fur2 = mat(c2, 1);
     eggPart(d, 'sphere', fur, [0, 0.2, 0], [0.26, 0.2, 0.36]);
@@ -1157,8 +1157,8 @@ function eggTick(dt) {
   // Kai 的狗狗
   if (!me.entered || me.scene !== 'room') { if (EGG.dogT >= 0) { EGG.dogT = -1; EGG.nextDog = 40; EGG.dogs.forEach(d => d.visible = false); } return; }
   if (EGG.dogT < 0) { EGG.nextDog -= dt; if (EGG.nextDog <= 0) { EGG.dogT = 0; EGG.dogDir = Math.random() < 0.5 ? 1 : -1; EGG.dogZ = 2.4 + Math.random() * 0.6;
-    const mode = Math.floor(Math.random() * 5); EGG.run = [[0, 1, 2], [3], [0, 3, 1, 2], [4], [0, 4, 3, 1, 2]][mode];
-    EGG.dogs.forEach(d => d.visible = false); showHint(['🐶 Kai 家的狗狗跑過去了！', '🐶 燦烈家的 Toben 跑過去了！', '🐶 Kai 家的狗狗和 Toben 一起跑過去了！', '🐶 世勳家的 Vivi 跑過去了！', '🐶 狗狗們全部一起跑過去了！'][mode], 3000); } return; }
+    const mode = Math.floor(Math.random() * 6); EGG.run = [[0, 1, 2], [3, 5], [0, 3, 1, 5, 2], [4], [0, 4, 3, 1, 5, 2], [5]][mode];
+    EGG.dogs.forEach(d => d.visible = false); showHint(['🐶 Kai 家的狗狗跑過去了！', '🐶 燦烈家的 Toben 和札特跑過去了！', '🐶 Kai 家的狗狗和燦烈家的狗狗一起跑過去了！', '🐶 世勳家的 Vivi 跑過去了！', '🐶 狗狗們全部一起跑過去了！', '🐶 燦烈家的札特跑過去了！'][mode], 3000); } return; }
   EGG.dogT += dt; const span = 13.5, sp = 3.2, x0 = EGG.dogDir > 0 ? -6.2 : 4.8;
   EGG.run.forEach((di, i) => { const d = EGG.dogs[di];
     const x = x0 + EGG.dogDir * (EGG.dogT * sp - i * 0.6);
