@@ -27,7 +27,7 @@ window.L1485_CONFIG = {
   dotPlaylist: "https://youtu.be/186lRcEXoHM",
 
   // 3-1) 搭保母車到 MAMA 黑袍場景時換的歌（貼 YouTube 連結；留空就繼續放上面那首）
-  mamaMusic: "https://youtu.be/KH6ZwnqZ7Wo",
+  mamaMusic: "https://youtu.be/5f5Kt8KSxI0",
 
   // 3-2) 點練習室角落的鼓／吉他時換放的歌（再點一次或播完就換回練習室的歌）
   drumMusic: "https://youtu.be/gJ254rTVUC8",
