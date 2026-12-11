@@ -111,6 +111,13 @@ body.noTags .tag{visibility:hidden!important}
 #sit.on{display:inline-flex;align-items:center;justify-content:center;pointer-events:auto}
 #wc,#egg{position:fixed;inset:0;display:none;place-items:center;background:rgba(40,44,54,.45);padding:16px}
 #egg.on{display:grid}
+.ov{position:fixed;inset:0;display:none;place-items:center;background:rgba(40,44,54,.45);padding:16px;z-index:12}
+.ov.on{display:grid}
+#vanList .btn{margin-bottom:10px}
+#trip{position:fixed;inset:0;background:#15161b;color:#fff;display:grid;place-items:center;text-align:center;font-weight:900;font-size:20px;opacity:0;pointer-events:none;transition:opacity .5s;z-index:30}
+#trip.on{opacity:1;pointer-events:auto}
+#trip div div{animation:vanBob .4s ease-in-out infinite alternate}
+@keyframes vanBob{to{transform:translateY(-6px)}}
 #wc.on{display:grid}
 /* 彩蛋：勳雞掉馬桶動畫 */
 .wcScene{position:relative;width:150px;height:120px;margin:0 auto}
@@ -230,6 +237,9 @@ a.btn{text-decoration:none}
   <button class="btn wide ghost" id="photoAgain">再拍一張</button>
   <button class="btn wide ghost" id="photoBack" style="margin-top:10px">回去練習</button></div></div>
 <div id="money"></div>
+<div id="vanCard" class="ov"><div class="wcCard"><div class="wcIcon">🚐</div><p class="wcText" style="font-size:24px;margin:8px 0 14px">保母車要去哪裡？</p>
+  <div id="vanList"></div><button class="btn wide ghost" id="vanClose" style="margin-top:10px">先不要</button></div></div>
+<div id="trip"><div><div style="font-size:64px">🚐</div><p id="tripText">保母車出發中…</p></div></div>
 <div id="egg"><div class="wcCard"><div class="eggIcon" id="eggIcon"></div><p class="wcText" style="font-size:22px;margin:8px 0 6px" id="eggTitle"></p><div class="dish" id="eggDish"></div><p class="mvNote" id="eggText" style="font-size:16px;font-weight:700"></p>
   <button class="btn wide" id="eggGo"></button><button class="btn wide ghost" id="eggMore" style="margin-top:10px">再來一道</button><button class="btn wide ghost" id="eggClose" style="margin-top:10px">回去練習</button></div></div>
 <div id="mp"><div class="mpHead">♪ 點一下影片開始音樂</div><div id="mpFrame"><div id="mpPlayer"></div></div></div>
@@ -440,8 +450,9 @@ function canvasTex(w, h, draw, repeat) {
   scene.add(sun);
   for (const x of [-5, 0, 5]) for (const z of [-3, 3]) { const p = new THREE.PointLight('#f2f5ff', 6, 9, 1.6); p.position.set(x, RH - 0.4, z); scene.add(p); }
 }
-const BOUNDS = { x0: -RW / 2 + 0.35, x1: RW / 2 - 0.35, z0: -RD / 2 + 0.35, z1: RD / 2 - 0.35 };
-const OBST = [
+let BOUNDS = { x0: -RW / 2 + 0.35, x1: RW / 2 - 0.35, z0: -RD / 2 + 0.35, z1: RD / 2 - 0.35 };
+let OBST = [
+  [-2.3, 0.3, 4.55, 6],                                           // 保母車
   [-8, -6.4, -2.1, 2.1], [-6.4, -5.95, -2.0, -1.0], [-5.45, -4.85, -1.1, 1.6],   // sofa, chaise, tables（桌子往外移，沙發前可以走）
   [6.95, 8, -0.4, 1.4],                                          // desk
   [5.1, 5.3, 3.4, 6], [5.1, 6.4, 3.3, 3.5],                       // fitting room wall + curtain
@@ -638,7 +649,7 @@ const me = { name: store.get('name', ''), doll: store.get('doll', 0), hat: store
              pos: new THREE.Vector3(0, 0, 1.5), yaw: Math.PI, jumps: 0, spins: 0, entered: false, avatar: null, anim: null,
              seat: -1, vel: new THREE.Vector3(), bumpCd: 0, wcCd: 0 };
 const TAGC = ['#f08fb0', '#c98a5a', '#6fa8e0', '#a07ad8', '#f0b429'];   // 名牌顏色：勉兔 粉、燦狗 焦糖、鵝王 天藍、熊妮 紫、勳雞 黃
-me.chat = ''; me.chatN = 0; me.chatUntil = 0;
+me.chat = ''; me.chatN = 0; me.chatUntil = 0; me.scene = 'room';
 const others = new Map();   // peer -> {avatar, anim, key, target, yaw, ...}
 const npcs = [];
 let roomApi = null;
@@ -662,7 +673,7 @@ spawnNpcs();
 function updateNpcVisibility() {
   const taken = new Set([...others.values()].map(o => o.doll.idx));
   if (me.entered) taken.add(me.doll);
-  for (const n of npcs) n.doll.root.visible = !taken.has(n.idx);
+  for (const n of npcs) n.doll.root.visible = !taken.has(n.idx) && me.scene === 'room';
 }
 
 // ---------- lobby ----------
@@ -730,7 +741,7 @@ $('go').onclick = () => {
   updateNpcVisibility(); sendPresence(true);
 };
 $('back').onclick = () => {
-  me.entered = false; me.chat = ''; $('chatLog').replaceChildren(); $('mp').classList.remove('ask'); if (me.avatar) scene.remove(me.avatar.root); me.avatar = null;
+  me.entered = false; if (me.scene !== 'room') goScene('room', true); me.chat = ''; $('chatLog').replaceChildren(); $('mp').classList.remove('ask'); if (me.avatar) scene.remove(me.avatar.root); me.avatar = null;
   $('hud').classList.remove('on'); $('wardrobe').classList.remove('on'); $('lobby').style.display = '';
   [...picks.children].forEach((c, j) => c.setAttribute('aria-pressed', String(j === me.doll)));
   updateNpcVisibility(); if (roomApi) roomApi.leave().catch(() => {});
@@ -809,6 +820,7 @@ canvas.addEventListener('pointerup', e => {
     $('psText').textContent = mineP ? '這是你貼的海報' : `這是 ${P.d.by || '某位 EXO-L'} 貼的海報`;
     $('psDel').style.display = mineP ? '' : 'none'; $('ps').classList.add('on'); return;
   }
+  if (hc && hc.object.userData.van) { openVan(); return; }
   if (hc && hc.object.userData.egg) { eggTap(hc.object.userData.egg); return; }
   if (hc) { $('pcNote').textContent = '照片會貼在練習室的牆上，大家都看得到；只有你能把自己的拿下來'; $('pc').classList.add('on'); }
 });
@@ -908,7 +920,7 @@ let lastSent = 0, lastKey = '';
 function presenceState() {
   return { v: 1, g: me.entered ? 1 : 0, n: me.name, d: me.doll, h: me.hat, t: me.top,
            x: +me.pos.x.toFixed(2), z: +me.pos.z.toFixed(2), r: +me.yaw.toFixed(2), j: me.jumps, s: me.spins, m: me.moving ? 1 : 0, st: me.seat,
-           c: me.chat, ci: me.chatN };
+           c: me.chat, ci: me.chatN, sc: me.scene };
 }
 function sendPresence(force) {
   if (!roomApi || !me.entered) return;
@@ -926,6 +938,7 @@ function syncPeers(peers) {
     if (p.sameTab || p.kind !== 'viewer') continue;
     const s = p.presence || {};
     if (s.v !== 1 || s.g !== 1) continue;
+    if ((s.sc || 'room') !== me.scene) continue;   // 在別的場景（例如 MAMA）的人先不顯示
     seen.add(p.peer);
     const di = Math.round(num(s.d, 0, 0, SPEC.dolls.length - 1)), h = Math.round(num(s.h, 0, 0, HATS.length - 1)), t = Math.round(num(s.t, 0, 0, TOPS.length - 1));
     let o = others.get(p.peer);
@@ -949,7 +962,7 @@ function syncPeers(peers) {
     o.guest = p.guest;
   }
   for (const [k, o] of others) if (!seen.has(k)) { scene.remove(o.doll.root); if (o.tag) o.tag.remove(); if (o.bub) o.bub.remove(); others.delete(k); }
-  $('count').textContent = '練習室：' + (others.size + (me.entered ? 1 : 0)) + ' 人';
+  $('count').textContent = (me.scene === 'mama' ? 'MAMA：' : '練習室：') + (others.size + (me.entered ? 1 : 0)) + ' 人';
   updateNpcVisibility();
 }
 
@@ -1078,7 +1091,7 @@ function eggTick(dt) {
     EGG.toms.forEach((c, i) => { c.scale.y = 0.22 * (1 + Math.max(0, Math.sin(k * 15.7 + i * 2)) * 0.15); });
     EGG.guitar.rotation.z = Math.sin(k * 20) * 0.05; if (k > 4.5) { EGG.bandT = -1; EGG.guitar.rotation.z = 0; } }
   // Kai 的狗狗
-  if (!me.entered) return;
+  if (!me.entered || me.scene !== 'room') { if (EGG.dogT >= 0) { EGG.dogT = -1; EGG.nextDog = 40; EGG.dogs.forEach(d => d.visible = false); } return; }
   if (EGG.dogT < 0) { EGG.nextDog -= dt; if (EGG.nextDog <= 0) { EGG.dogT = 0; EGG.dogDir = Math.random() < 0.5 ? 1 : -1; EGG.dogZ = 2.4 + Math.random() * 0.6; EGG.dogs.forEach(d => d.visible = true); showHint('🐶 Kai 家的狗狗跑過去了！', 3000); } return; }
   EGG.dogT += dt; const span = 13.5, sp = 3.2, x0 = EGG.dogDir > 0 ? -6.2 : 4.8;
   EGG.dogs.forEach((d, i) => {
@@ -1093,6 +1106,103 @@ function eggTick(dt) {
 }
 // 廁所卡：用勳雞的頭像做掉馬桶動畫
 new MutationObserver(() => { if ($('wc').classList.contains('on')) { const im = $('wcChick'); if (!im.src) im.src = thumbUrls[4]; const c = im.cloneNode(true); im.replaceWith(c); } }).observe($('wc'), { attributes: true, attributeFilter: ['class'] });
+
+// ---------- 保母車 + 場景 ----------
+// 新增場景：在 SCENES 裡加一筆（id、按鈕文字、出生點、範圍、障礙物、group），就會出現在保母車的目的地清單
+const ROOM_BOUNDS = BOUNDS, ROOM_OBST = OBST;
+function buildVan(parent, x, z, rotY) {
+  const v = new THREE.Group(); v.position.set(x, 0, z); v.rotation.y = rotY; parent.add(v);
+  const body = mat('#16171c', 0.25, 0.4), glass = mat('#2f3a4a', 0.1, 0.6), tire = mat('#111', 0.8), rim = mat('#c9ccd2', 0.3, 0.8);
+  eggPart(v, 'cube', body, [0, 0.62, 0], [2.4, 0.8, 1.1]);
+  eggPart(v, 'cube', body, [0.15, 1.2, 0], [1.95, 0.5, 1.06]);
+  eggPart(v, 'cube', body, [-1.12, 0.92, 0], [0.3, 0.4, 1.06], [0, 0, -0.5]);                       // 車頭斜面
+  for (const zz of [-0.535, 0.535]) { eggPart(v, 'cube', glass, [0.2, 1.22, zz], [1.75, 0.36, 0.02]); for (const xx of [-0.35, 0.55]) eggPart(v, 'cube', body, [xx, 1.22, zz * 1.01], [0.06, 0.38, 0.02]); }
+  eggPart(v, 'cube', glass, [-1.06, 1.12, 0], [0.02, 0.34, 0.96], [0, 0, -0.5]);
+  for (const [xx, zz] of [[-0.75, 0.5], [0.8, 0.5], [-0.75, -0.5], [0.8, -0.5]]) { eggPart(v, 'cyl', tire, [xx, 0.24, zz], [0.46, 0.18, 0.46], [Math.PI / 2, 0, 0]); eggPart(v, 'cyl', rim, [xx, 0.24, zz * 1.2], [0.22, 0.02, 0.22], [Math.PI / 2, 0, 0]); }
+  for (const zz of [-0.36, 0.36]) eggPart(v, 'sphere', mat('#fff6cf', 0.2), [-1.21, 0.62, zz], [0.04, 0.14, 0.22]);
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.35), new THREE.MeshBasicMaterial({ map: signTex('保母車・點我上車', '#ffd76a', '#3d3340', 512, 128, 50), transparent: true }));
+  sg.position.set(0, 1.85, 0); v.add(sg); v.userData.sign = sg;
+  v.traverse(o => { if (o.isMesh) { o.userData.van = true; clickables.push(o); } });
+  return v;
+}
+const roomVan = buildVan(room, -1.0, 5.2, Math.PI);
+// MAMA 舞台
+const mama = new THREE.Group(); mama.visible = false; scene.add(mama);
+const STANDEES = [['xiumin', 'XIUMIN', '金珉碩'], ['suho', 'SUHO', '金俊勉'], ['baekhyun', 'BAEKHYUN', '邊伯賢'], ['chen', 'CHEN', '金鍾大'],
+                  ['chanyeol', 'CHANYEOL', '朴燦烈'], ['do', 'D.O.', '都暻秀'], ['kai', 'KAI', '金鍾仁'], ['sehun', 'SEHUN', '吳世勳']];
+{
+  const floorM = new THREE.MeshStandardMaterial({ color: '#141320', roughness: 0.2, metalness: 0.4 });
+  mama.add(mesh('cube', floorM, [0, -0.05, 0], [RW + 4, 0.1, RD + 4], 0, false));
+  // 舞台（地上一圈發光邊，站上去不用爬）
+  mama.add(mesh('cube', new THREE.MeshStandardMaterial({ color: '#23213a', roughness: 0.15, metalness: 0.5 }), [0, 0.005, -3.3], [14, 0.02, 4.6], 0, false));
+  for (const [x, z, w, d] of [[0, -1.0, 14, 0.06], [-7, -3.3, 0.06, 4.6], [7, -3.3, 0.06, 4.6]]) mama.add(mesh('cube', new THREE.MeshBasicMaterial({ color: '#7fd3ff' }), [x, 0.02, z], [w, 0.02, d], 0, false));
+  // LED 大螢幕
+  const led = canvasTex(1024, 384, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#1b1446'); gr.addColorStop(0.5, '#3a1d6e'); gr.addColorStop(1, '#0d2a5a'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(255,255,255,.06)'; for (let x = 0; x < w; x += 8) g.fillRect(x, 0, 1, h); for (let y = 0; y < h; y += 8) g.fillRect(0, y, w, 1);
+    g.fillStyle = '#ffffff'; g.font = '900 150px "Arial Black",Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#9fd8ff'; g.shadowBlur = 30; g.fillText('MAMA', w / 2, h / 2 - 20);
+    g.shadowBlur = 0; g.font = '700 36px Arial,sans-serif'; g.fillStyle = '#cfe9ff'; g.fillText('EXO  ·  WE ARE ONE', w / 2, h / 2 + 95); });
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(14, 5.2), new THREE.MeshBasicMaterial({ map: led })); scr.position.set(0, 2.9, -5.9); mama.add(scr);
+  mama.add(mesh('cube', mat('#0b0b10', 0.6), [0, 2.9, -6.0], [14.6, 5.6, 0.1], 0, false));
+  // 燈光桁架 + 光束
+  mama.add(mesh('cube', mat('#3b3d45', 0.5, 0.7), [0, 5.2, -3], [16, 0.15, 0.15], 0, false));
+  const beams = [];
+  ['#ff4fa3', '#4fc3ff', '#ffe14f', '#8f6bff', '#4fffb0', '#ff8a4f'].forEach((c, i) => {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.9, 5, 24, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
+    cone.geometry.translate(0, -2.5, 0); cone.position.set(-6.25 + i * 2.5, 5.2, -3); mama.add(cone); beams.push(cone);
+  });
+  mama.userData.beams = beams;
+  // 觀眾席的應援燈（銀白色小光點）
+  const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.04, 6, 6), new THREE.MeshBasicMaterial({ color: '#e8f4ff' }), 600);
+  const m4 = new THREE.Matrix4();
+  for (let i = 0; i < 600; i++) { const row = Math.floor(i / 60), x = -8.8 + (i % 60) * 0.3 + (row % 2) * 0.15; m4.makeTranslation(x, 0.9 + row * 0.32, 6.6 + row * 0.5); dots.setMatrixAt(i, m4); }
+  mama.add(dots); mama.userData.dots = dots;
+  for (let r = 0; r < 10; r++) mama.add(mesh('cube', mat('#1d1b2a', 0.9), [0, 0.4 + r * 0.32, 6.8 + r * 0.5], [RW + 4, 0.3, 0.5], 0, false));
+  // 8 個真人立牌框：照片放在 assets/standees/<名字>.png（沒放的話先顯示剪影）
+  const loader = new THREE.TextureLoader();
+  STANDEES.forEach(([id, en, zh], i) => {
+    const g = new THREE.Group(); g.position.set(-5.6 + i * 1.6, 0, -3.4 + Math.abs(i - 3.5) * 0.18); g.rotation.y = -(i - 3.5) * 0.05; mama.add(g);
+    g.add(mesh('cyl', mat('#2a2a30', 0.4, 0.5), [0, 0.02, 0], [0.7, 0.04, 0.4], 0, false));
+    const ph = canvasTex(256, 512, (c, w, h) => { c.fillStyle = 'rgba(255,255,255,0)'; c.clearRect(0, 0, w, h); c.fillStyle = '#3c3f52';
+      c.beginPath(); c.arc(w / 2, 110, 62, 0, 7); c.fill(); c.beginPath(); c.moveTo(40, 470); c.quadraticCurveTo(48, 205, w / 2, 195); c.quadraticCurveTo(w - 48, 205, w - 40, 470); c.closePath(); c.fill();
+      c.fillStyle = '#ffffff'; c.font = '900 40px Arial,sans-serif'; c.textAlign = 'center'; c.fillText(en, w / 2, 330); c.font = '700 22px sans-serif'; c.fillStyle = '#c9cde0'; c.fillText('照片待放', w / 2, 370); });
+    const H = 1.8, pm = new THREE.MeshBasicMaterial({ map: ph, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide });
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), pm); plane.scale.set(H * 0.5, H, 1); plane.position.set(0, H / 2 + 0.04, 0); g.add(plane);
+    loader.load(`assets/standees/${id}.png`, t => { t.colorSpace = THREE.SRGBColorSpace; pm.map = t; pm.needsUpdate = true; const a = t.image.width / t.image.height; plane.scale.set(H * a, H, 1); }, undefined, () => {});
+    const np = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.24), new THREE.MeshBasicMaterial({ map: signTex(`${en}  ${zh}`, '#ffffffee', '#2a2240', 512, 128, 44), transparent: true }));
+    np.position.set(0, 0.16, 0.22); np.rotation.x = -0.35; g.add(np);
+  });
+}
+const mamaVan = buildVan(mama, -6.2, 4.2, Math.PI / 2);
+const SCENES = {
+  room: { label: '🏠 回練習室', group: room, spawn: [-1.0, 3.6], bounds: ROOM_BOUNDS, obst: ROOM_OBST, bg: '#3a3d42' },
+  mama: { label: '🎤 MAMA 舞台', group: mama, spawn: [0, 3.2], bounds: { x0: -8.6, x1: 8.6, z0: -5.6, z1: 5.6 },
+          obst: [[-7.4, -5.0, 3.6, 4.8]], bg: '#0c0b14' }
+};
+function openVan() {
+  const list = $('vanList'); list.replaceChildren();
+  for (const [id, S] of Object.entries(SCENES)) { if (id === me.scene) continue;
+    const b = document.createElement('button'); b.className = 'btn wide'; b.textContent = S.label; b.onclick = () => goScene(id); list.append(b); }
+  $('vanCard').classList.add('on');
+}
+$('vanClose').onclick = () => $('vanCard').classList.remove('on');
+$('vanCard').addEventListener('pointerdown', e => e.stopPropagation());
+function goScene(id, instant) {
+  const S = SCENES[id]; if (!S) return; $('vanCard').classList.remove('on');
+  const swap = () => {
+    for (const T of Object.values(SCENES)) T.group.visible = T === S;
+    posterGroup.visible = id === 'room'; scene.background.set(S.bg);
+    BOUNDS = S.bounds; OBST = S.obst; me.scene = id; if (me.seat >= 0) me.seat = -1;
+    me.pos.set(S.spawn[0], 0, S.spawn[1]); me.yaw = Math.PI; camYaw = 0;
+    $('wardrobe').classList.remove('on'); updateNpcVisibility(); emitPeers(); lastKey = ''; sendPresence(true);
+  };
+  if (instant) { swap(); return; }
+  $('tripText').textContent = id === 'room' ? '保母車開回練習室…' : `保母車開往 ${S.label.replace(/^\S+\s/, '')}…`;
+  $('trip').classList.add('on'); setTimeout(() => { swap(); setTimeout(() => $('trip').classList.remove('on'), 500); }, 1100);
+}
+function sceneTick(dt) {
+  if (!mama.visible) return; const t = performance.now() / 1000;
+  mama.userData.beams.forEach((b, i) => { b.rotation.z = Math.sin(t * 0.8 + i) * 0.45; b.rotation.x = Math.cos(t * 0.6 + i * 1.3) * 0.25; });
+}
 // ---------- 自拍 ----------
 const selfie = { on: false, flip: false, yaw: 0, face: 0, snap: false, url: '' };
 function selfieOpen() {
@@ -1265,7 +1375,7 @@ function tick() {
     if (keys.has('KeyW') || keys.has('ArrowUp')) iz -= 1; if (keys.has('KeyS') || keys.has('ArrowDown')) iz += 1;
     if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1; if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
     const l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; }
-    me.moving = l > 0.12 && !selfie.on && !$('egg').classList.contains('on') && !$('wc').classList.contains('on') && !$('mv').classList.contains('on') && !$('pc').classList.contains('on') && !$('ps').classList.contains('on') && !$('bye').classList.contains('on');
+    me.moving = l > 0.12 && !selfie.on && !$('egg').classList.contains('on') && !$('vanCard').classList.contains('on') && !$('wc').classList.contains('on') && !$('mv').classList.contains('on') && !$('pc').classList.contains('on') && !$('ps').classList.contains('on') && !$('bye').classList.contains('on');
     if (me.seat >= 0 && me.moving) standUp();
     me.bumpCd = Math.max(0, me.bumpCd - dt); me.wcCd = Math.max(0, me.wcCd - dt);
     if (me.seat < 0) {
@@ -1280,8 +1390,8 @@ function tick() {
         }
       }
       me.pos.addScaledVector(me.vel, dt); me.vel.multiplyScalar(Math.exp(-dt * 5)); collide(me.pos);
-      if (me.wcCd <= 0 && inRestroom(me.pos) && !$('wc').classList.contains('on')) { $('wc').classList.add('on'); }
-      if (me.wcCd <= 0 && inExit(me.pos) && !$('bye').classList.contains('on')) { $('bye').classList.add('on'); }
+      if (me.scene === 'room' && me.wcCd <= 0 && inRestroom(me.pos) && !$('wc').classList.contains('on')) { $('wc').classList.add('on'); }
+      if (me.scene === 'room' && me.wcCd <= 0 && inExit(me.pos) && !$('bye').classList.contains('on')) { $('bye').classList.add('on'); }
     }
     if (me.moving) {
       const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
@@ -1295,8 +1405,8 @@ function tick() {
     animate(me.anim, dt, me.moving, me.seat >= 0);
     const seatI = me.seat >= 0 ? me.seat : nearestFreeSeat(me.pos, takenSeats());
     $('sit').classList.toggle('on', seatI >= 0); $('sit').textContent = me.seat >= 0 ? '起來' : '坐下';
-    $('dress').classList.toggle('on', inFitting(me.pos));
-    if (!inFitting(me.pos)) $('wardrobe').classList.remove('on');
+    $('dress').classList.toggle('on', me.scene === 'room' && inFitting(me.pos));
+    if (me.scene !== 'room' || !inFitting(me.pos)) $('wardrobe').classList.remove('on');
     sendPresence(false);
     // follow camera
     const target = new THREE.Vector3(me.pos.x, 0.7, me.pos.z);
@@ -1329,6 +1439,7 @@ function tick() {
     placeTag(o, p, o.name || '朋友', o.di);
   }
   eggTick(dt);
+  sceneTick(dt);
   renderer.render(scene, camera);
   if (selfie.snap) { selfie.snap = false; finishShot(); }   // 一定要在 render 之後馬上讀畫面
   requestAnimationFrame(tick);
