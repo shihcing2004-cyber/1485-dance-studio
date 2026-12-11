@@ -1233,7 +1233,8 @@ function eggTap(kind) {
   else if (kind.startsWith('pw:')) powerTap(kind.slice(3));
   else if (kind === 'mic') micTap();
   else if (kind === 'tv') boothOpen();
-  else if (kind === 'proj') showHint('▶ 直接點螢幕上的影片播放', 2200);
+  else if (kind === 'proj') { const id = (playlistId(CFG.kaseVideo || '') || '|').split('|')[0]; if (!id) return; mvHold = false; try { if (ytP && ytReady && ytP.getPlayerState() === 1) { ytP.pauseVideo(); mvHold = true; } } catch (e) {}   // 備用：牆上播放器沒出來時，點投影幕就跳出影片
+    $('mvFrame').replaceChildren(ytEmbed('https://www.youtube.com/embed/' + id + '?autoplay=1&playsinline=1&rel=0')); $('mv').classList.add('on'); }
   else if (kind === 'suho') { moneyRain(); showHint('💰 隊長請客！', 2600); }
 }
 $('eggGo').onclick = () => { const n = $('eggGo').dataset.dish || ''; $('egg').classList.remove('on'); if (me.anim) me.anim.hopT = 0; showHint(`${n} 好好吃～ 謝謝 D.O.！`, 2600); };
@@ -1494,9 +1495,9 @@ const kase = new THREE.Group(); kase.visible = false; scene.add(kase);
   for (let i = 0; i < 22; i++) { const x = -5.5 + i * 0.52; K.add(mesh('sphere', new THREE.MeshBasicMaterial({ color: i % 3 ? '#ffd890' : '#ff9a76' }), [x, KH - 0.35 - Math.sin(i / 21 * Math.PI) * 0.25 * 0 - Math.abs(Math.sin(i * 0.9)) * 0.12, -KD / 2 + 0.12], [0.06, 0.08, 0.06], 0, false)); }
   // 坐在沙發上的兩個人（Cing 給的照片去背，不放名字）
   const kLoad = new THREE.TextureLoader();
-  [['kase-kai', -0.66, 0.666], ['kase-sehun', 0.64, 0.555]].forEach(([f, x, a]) => { const H = 1.55, pm = new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.1, side: THREE.DoubleSide, opacity: 0 });
-    const pl = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), pm); pl.scale.set(H * a, H, 1); pl.position.set(x, 0.08 + H / 2, -3.25); K.add(pl);
-    kLoad.load(`assets/${f}.webp`, t => { t.colorSpace = THREE.SRGBColorSpace; pm.map = t; pm.opacity = 1; pm.needsUpdate = true; pl.scale.set(H * t.image.width / t.image.height, H, 1); }); });
+  [['kase-kai', -0.66, 0.666], ['kase-sehun', 0.64, 0.555]].forEach(([f, x, a]) => { const H = 1.55, pm = new THREE.MeshBasicMaterial({ alphaTest: 0.5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), pm); pl.scale.set(H * a, H, 1); pl.position.set(x, 0.08 + H / 2, -3.05); pl.visible = false; K.add(pl);
+    kLoad.load(`assets/${f}.webp`, t => { t.colorSpace = THREE.SRGBColorSpace; pm.map = t; pm.needsUpdate = true; pl.visible = true; pl.scale.set(H * t.image.width / t.image.height, H, 1); }); });
   // 東牆：白色百葉窗（光從縫裡透進來）
   const blind = canvasTex(256, 256, (g, w, h) => { for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#fbfaf6' : '#e4e1d8'; g.fillRect(0, i * 16, w, 16); } });
   const bl = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.7), new THREE.MeshBasicMaterial({ map: blind })); bl.position.set(KW / 2 - 0.02, 1.75, -2.2); bl.rotation.y = -Math.PI / 2; K.add(bl);
@@ -1630,9 +1631,10 @@ function pjEnsure() {
   if (pjObj) return; const id = (playlistId(CFG.kaseVideo || '') || '|').split('|')[0]; if (!id) return;
   const el = document.createElement('div'); el.className = 'pjv'; const holder = document.createElement('div'); holder.id = 'pjPlayer'; el.append(holder);
   pjObj = new CSS3DObject(el); pjObj.scale.setScalar(2.6 / 1040); cssScene.add(pjObj);
-  const mk = () => { pjP = new YT.Player('pjPlayer', { width: 1040, height: 584, videoId: id, playerVars: { playsinline: 1, rel: 0, modestbranding: 1 }, events: {
+  const mk = () => { pjP = new YT.Player(holder, { width: 1040, height: 584, videoId: id, playerVars: { playsinline: 1, rel: 0, modestbranding: 1 }, events: {
     onStateChange: e => { if (e.data === 1) { try { if (ytP && ytReady && ytP.getPlayerState() === 1) { ytP.pauseVideo(); pjHold = true; } } catch (x) {} }
       else if ((e.data === 2 || e.data === 0) && pjHold) { pjHold = false; playMusic(); } } } }); };
+  css3d.render(cssScene, camera);   // 先把元素放進畫面，再建播放器
   if (window.YT && YT.Player) mk(); else holder.replaceWith(ytEmbed('https://www.youtube.com/embed/' + id + '?playsinline=1&rel=0'));
 }
 function pjStop() { try { if (pjP && pjP.pauseVideo) pjP.pauseVideo(); } catch (e) {} if (pjHold) { pjHold = false; if (wantMusic) playMusic(); } }
