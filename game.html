@@ -17,7 +17,7 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#59606e;color:var(--ink);font:16px/1.5 "Zen Maru Gothic","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
-#css3d{position:fixed;inset:0;pointer-events:none;overflow:hidden}#css3d .pjv{width:1040px;height:584px;background:#000;pointer-events:auto}#css3d .pjv iframe{width:100%;height:100%;border:0;display:block}body.selfie #css3d{display:none}
+#css3d{position:fixed;inset:0;pointer-events:none;overflow:hidden}#css3d .pjv{width:1040px;height:584px;background:#000;pointer-events:auto}#css3d .pjv.idle{opacity:0;background:transparent}#css3d .pjv iframe{width:100%;height:100%;border:0;display:block}body.selfie #css3d{display:none}
 .tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .tag{position:absolute;transform:translate(-50%,-100%);background:#fff;color:var(--ink);font-weight:900;font-size:14px;padding:2px 10px 2px 4px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.2);border:2px solid var(--tc,#f27a9b);display:flex;align-items:center;gap:5px}
 .tag::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--tc,#f27a9b);flex:none}
@@ -1490,7 +1490,6 @@ const kase = new THREE.Group(); kase.visible = false; scene.add(kase);
   photoPoster(0.74, 1.0, 'kase-ph7', (g, W, H, img) => { g.fillStyle = '#0b0b0d'; g.fillRect(0, 0, W, H); cover(g, img, 22, 22, W - 44, H - 110, 0.5, 0.35);
     g.fillStyle = '#fff'; g.font = '900 46px "Arial Black",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText('SPOTLIGHT', 24, H - 44); g.fillStyle = '#ff3b4b'; g.fillRect(24, H - 30, 90, 7);
     g.font = '700 18px sans-serif'; g.fillStyle = '#9a9aa2'; g.textAlign = 'right'; g.fillText('EXO-KASE', W - 24, H - 24); }, [3.3, 2.05, nz], 0, 0.03);
-  poster(0.5, 0.65, '#ffffff', (g, W, H) => { g.strokeStyle = '#d33'; g.lineWidth = 10; g.strokeRect(16, 16, W - 32, H - 32); txt(g, 'EXIT?', W / 2, H / 2, 54, '#d33'); }, [4.2, 2.3, nz], 0, -0.06);
   // 西牆：飛鏢靶＋幾張海報
   const dart = canvasTex(256, 256, (g, w, h) => { const c = w / 2; for (let r = 6; r > 0; r--) { g.fillStyle = r % 2 ? '#1d1d1d' : '#f3ead2'; g.beginPath(); g.arc(c, c, r * 20, 0, 7); g.fill(); }
     for (let i = 0; i < 20; i++) { g.fillStyle = i % 2 ? '#c0392b' : '#27ae60'; g.beginPath(); g.moveTo(c, c); g.arc(c, c, 120, i * Math.PI / 10, (i + 0.5) * Math.PI / 10); g.closePath(); g.globalAlpha = 0.35; g.fill(); g.globalAlpha = 1; } g.fillStyle = '#c0392b'; g.beginPath(); g.arc(c, c, 10, 0, 7); g.fill(); });
@@ -1576,9 +1575,9 @@ const kase = new THREE.Group(); kase.visible = false; scene.add(kase);
     drawLoad.load(`assets/${src}.png`, t => { t.colorSpace = THREE.SRGBColorSpace; m.map = t; m.needsUpdate = true; pl.scale.set(h * t.image.width / t.image.height, h, 1); pl.visible = true; }); });
   // 西牆（磁磚角上方）：Cing 給的兩張新照片
   photoPoster(0.74, 1.0, 'kase-ph9', (g, W, H, img) => { g.fillStyle = '#fbf9f4'; g.fillRect(0, 0, W, H); cover(g, img, 26, 26, W - 52, H - 130, 0.5, 0.4);
-    hand(g, 'pink sky ♡', W / 2, H - 62, 46, '#e0517a', -0.03); tape(g, W / 2, 14, 0.05); }, [-KW / 2 + 0.02, 1.95, 1.75], Math.PI / 2, -0.03);
+    hand(g, 'pink sky ♡', W / 2, H - 62, 46, '#e0517a', -0.03); tape(g, W / 2, 14, 0.05); }, [-KW / 2 + 0.045, 2.2, 1.75], Math.PI / 2, -0.03);
   photoPoster(1.1, 0.86, 'kase-ph8', (g, W, H, img) => { g.fillStyle = '#16090b'; g.fillRect(0, 0, W, H); g.strokeStyle = '#ff2a3d'; g.lineWidth = 10; g.shadowColor = '#ff2a3d'; g.shadowBlur = 16; g.strokeRect(14, 14, W - 28, H - 28); g.shadowBlur = 0;
-    cover(g, img, 30, 30, W - 60, H - 100, 0.5, 0.4); g.fillStyle = '#ff4b5a'; g.font = 'italic 900 40px "Arial Black",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText('CREAM · NIGHT', W / 2, H - 28); }, [-KW / 2 + 0.02, 2.0, 3.25], Math.PI / 2, 0.02);
+    cover(g, img, 30, 30, W - 60, H - 100, 0.5, 0.4); g.fillStyle = '#ff4b5a'; g.font = 'italic 900 40px "Arial Black",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText('CREAM · NIGHT', W / 2, H - 28); }, [-KW / 2 + 0.045, 2.15, 3.3], Math.PI / 2, 0.02);
   illo((g, W, H) => { g.strokeStyle = '#d33'; g.lineWidth = 6; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(W / 2, H / 2, 20 + i * 18, 0, 7); g.stroke(); } txt(g, 'K', W / 2, H / 2, 40, '#222'); }, [-4.6, 1.3, -KD / 2 + 0.03], 0, 0.45, 0.45);
   illo((g, W, H) => { g.fillStyle = '#f29cb8'; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(40 + (i % 3) * 88, 70 + Math.floor(i / 3) * 120, 30, 0, 7); g.fill(); } txt(g, 'cream ♥', W / 2, H - 30, 34, '#7a2a4a'); }, [4.8, 1.55, KD / 2 - 0.03], Math.PI);
   // 小盆栽、懶骨頭、串燈
@@ -1748,15 +1747,15 @@ function goScene(id, instant) {
 // KASE 投影幕：真的 YouTube 播放器貼在牆上的螢幕（CSS3D，跟著鏡頭透視）
 const css3d = new CSS3DRenderer(); $('css3d').append(css3d.domElement);
 const cssScene = new THREE.Scene(); let pjObj = null, pjP = null, pjHold = false;
-function pjEnsure() {
+function pjEnsure() {   // .pjv 沒在播時透明，牆上看到的是封面圖（不會一塊黑）
   if (pjObj) return; const id = (playlistId(CFG.kaseVideo || '') || '|').split('|')[0]; if (!id) return;
-  const el = document.createElement('div'); el.className = 'pjv'; const holder = document.createElement('div'); holder.id = 'pjPlayer'; el.append(holder);
+  const el = document.createElement('div'); el.className = 'pjv idle'; const holder = document.createElement('div'); holder.id = 'pjPlayer'; el.append(holder);
   pjObj = new CSS3DObject(el); pjObj.scale.setScalar(2.6 / 1040); cssScene.add(pjObj);
   const mk = () => { pjP = new YT.Player(holder, { width: 1040, height: 584, videoId: id, playerVars: { playsinline: 1, rel: 0, modestbranding: 1 }, events: {
-    onStateChange: e => { if (e.data === 1) { if (wantMusic) { pjHold = true; clearTimeout(askT); $('mp').classList.remove('ask'); try { if (ytP && ytReady) ytP.pauseVideo(); } catch (x) {} } }
+    onStateChange: e => { el.classList.toggle('idle', e.data === 0 || e.data === -1 || e.data === 5); if (e.data === 1) { if (wantMusic) { pjHold = true; clearTimeout(askT); $('mp').classList.remove('ask'); try { if (ytP && ytReady) ytP.pauseVideo(); } catch (x) {} } }
       else if ((e.data === 2 || e.data === 0) && pjHold) { pjHold = false; playMusic(); } } } }); };
   css3d.render(cssScene, camera);   // 先把元素放進畫面，再建播放器
-  if (window.YT && YT.Player) mk(); else holder.replaceWith(ytEmbed('https://www.youtube.com/embed/' + id + '?playsinline=1&rel=0'));
+  if (window.YT && YT.Player) mk(); else el.classList.remove('idle'), holder.replaceWith(ytEmbed('https://www.youtube.com/embed/' + id + '?playsinline=1&rel=0'));
 }
 function pjStop() { try { if (pjP && pjP.pauseVideo) pjP.pauseVideo(); } catch (e) {} if (pjHold) { pjHold = false; if (wantMusic) playMusic(); } }
 function pjTick() {
