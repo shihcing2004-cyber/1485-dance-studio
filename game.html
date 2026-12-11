@@ -109,8 +109,26 @@ body.noTags .tag{visibility:hidden!important}
 .round.small{width:60px;height:60px;font-size:15px;background:#fff;color:var(--pinkd);box-shadow:0 4px 0 #ead7d9}
 #dress,#sit{display:none}
 #sit.on{display:inline-flex;align-items:center;justify-content:center;pointer-events:auto}
-#wc{position:fixed;inset:0;display:none;place-items:center;background:rgba(40,44,54,.45);padding:16px}
+#wc,#egg{position:fixed;inset:0;display:none;place-items:center;background:rgba(40,44,54,.45);padding:16px}
+#egg.on{display:grid}
 #wc.on{display:grid}
+/* 彩蛋：勳雞掉馬桶動畫 */
+.wcScene{position:relative;width:150px;height:120px;margin:0 auto}
+.wcScene svg{position:absolute;inset:0;width:100%;height:100%}
+.wcScene .clip{position:absolute;left:38px;top:-40px;width:74px;height:110px;overflow:hidden}
+.wcScene .chick{position:absolute;left:12px;width:50px;top:0;animation:wcDrop 2.6s cubic-bezier(.5,0,.7,1) infinite}
+@keyframes wcDrop{0%{transform:translateY(-10px) rotate(-10deg)}25%{transform:translateY(8px) rotate(10deg)}45%{transform:translateY(90px) rotate(200deg)}100%{transform:translateY(90px) rotate(200deg)}}
+.wcScene .drop{position:absolute;width:9px;height:9px;border-radius:50%;background:#8fd0f5;top:66px;opacity:0;animation:wcSplash 2.6s ease-out infinite}
+@keyframes wcSplash{0%,42%{opacity:0;transform:translate(0,0)}50%{opacity:1}80%{opacity:0;transform:translate(var(--dx),-34px)}100%{opacity:0}}
+.wcScene .feet{position:absolute;left:66px;top:60px;font-size:18px;opacity:0;animation:wcFeet 2.6s infinite}
+@keyframes wcFeet{0%,55%{opacity:0}62%,92%{opacity:1;transform:rotate(-8deg)}77%{transform:rotate(8deg)}100%{opacity:0}}
+/* 彩蛋：Suho 撒錢 */
+#money{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:15}
+#money i{position:absolute;top:-60px;font-style:normal;animation:moneyFall linear forwards}
+#money b{position:absolute;top:-60px;width:44px;height:22px;border-radius:3px;background:linear-gradient(90deg,#7cc48a,#a9dcb1 50%,#7cc48a);border:2px solid #4f9a5e;color:#2f6b3b;font:900 11px sans-serif;display:grid;place-items:center;animation:moneyFall linear forwards}
+@keyframes moneyFall{to{transform:translateY(calc(100vh + 80px)) rotate(var(--rot))}}
+#egg .dish{font-size:64px;line-height:1;margin:4px 0}
+#egg .eggIcon{font-size:44px;line-height:1}
 #mv{position:fixed;inset:0;display:none;place-items:center;background:rgba(40,44,54,.45);padding:16px}
 #mv.on{display:grid}
 .mvCard{width:min(900px,100%);background:var(--cream);border-radius:24px;padding:12px}
@@ -183,7 +201,11 @@ a.btn{text-decoration:none}
 <div id="bye"><div class="wcCard"><div class="wcIcon">👋</div><p class="wcText">期待你<br>回來練習</p>
   <button class="btn wide" id="byeGo">掰掰，回大廳</button><button class="btn wide ghost" id="byeStay" style="margin-top:10px">再待一下</button></div></div>
 
-<div id="wc"><div class="wcCard"><div class="wcIcon">🚽</div><p class="wcText">吳世勳<br>又掉馬桶了嗎</p><button class="btn wide" id="wcBack">回去練舞！</button></div></div>
+<div id="wc"><div class="wcCard"><div class="wcScene" id="wcScene"><svg viewBox="0 0 150 120"><rect x="40" y="4" width="70" height="34" rx="8" fill="#f4f6f9" stroke="#c9cfd8" stroke-width="3"/><ellipse cx="75" cy="66" rx="44" ry="16" fill="#f4f6f9" stroke="#c9cfd8" stroke-width="3"/><ellipse cx="75" cy="66" rx="32" ry="10" fill="#8fd0f5"/></svg>
+  <div class="clip" id="wcClip"><img class="chick" id="wcChick" alt=""></div>
+  <svg viewBox="0 0 150 120"><path d="M31 66 Q33 104 62 108 L88 108 Q117 104 119 66 Q108 80 75 80 Q42 80 31 66 Z" fill="#f4f6f9" stroke="#c9cfd8" stroke-width="3"/><rect x="58" y="106" width="34" height="10" rx="3" fill="#e3e7ee"/></svg>
+  <span class="drop" style="left:50px;--dx:-22px"></span><span class="drop" style="left:70px;--dx:-4px;animation-delay:.05s"></span><span class="drop" style="left:90px;--dx:20px;animation-delay:.1s"></span>
+  <span class="feet">🐾</span></div><p class="wcText">吳世勳<br>又掉馬桶了嗎</p><button class="btn wide" id="wcBack">回去練舞！</button></div></div>
 
 <div id="ps"><div class="wcCard"><div class="wcIcon">🖼</div><p class="wcText" style="font-size:22px" id="psText"></p>
   <button class="btn wide" id="psDel">拿下</button><button class="btn wide ghost" id="psClose" style="margin-top:10px">留著</button></div></div>
@@ -207,6 +229,9 @@ a.btn{text-decoration:none}
   <p class="mvNote" style="margin:8px 0 10px">iPhone 也可以長按照片 →「加入照片」</p>
   <button class="btn wide ghost" id="photoAgain">再拍一張</button>
   <button class="btn wide ghost" id="photoBack" style="margin-top:10px">回去練習</button></div></div>
+<div id="money"></div>
+<div id="egg"><div class="wcCard"><div class="eggIcon" id="eggIcon"></div><p class="wcText" style="font-size:22px;margin:8px 0 6px" id="eggTitle"></p><div class="dish" id="eggDish"></div><p class="mvNote" id="eggText" style="font-size:16px;font-weight:700"></p>
+  <button class="btn wide" id="eggGo"></button><button class="btn wide ghost" id="eggMore" style="margin-top:10px">再來一道</button><button class="btn wide ghost" id="eggClose" style="margin-top:10px">回去練習</button></div></div>
 <div id="mp"><div class="mpHead">♪ 點一下影片開始音樂</div><div id="mpFrame"><div id="mpPlayer"></div></div></div>
 
 <div id="wardrobe">
@@ -420,7 +445,9 @@ const OBST = [
   [-8, -6.4, -2.1, 2.1], [-6.4, -5.95, -2.0, -1.0], [-5.45, -4.85, -1.1, 1.6],   // sofa, chaise, tables（桌子往外移，沙發前可以走）
   [6.95, 8, -0.4, 1.4],                                          // desk
   [5.1, 5.3, 3.4, 6], [5.1, 6.4, 3.3, 3.5],                       // fitting room wall + curtain
-  [5.9, 7.4, 5.4, 6]                                             // clothes rack
+  [5.9, 7.4, 5.4, 6],                                            // clothes rack
+  [-7.9, -5.3, 5.3, 6], [-8, -6.75, 3.05, 4.15],                 // D.O. 小廚房、Suho 隊長椅
+  [5.75, 7.6, -5.6, -3.75], [5.1, 5.65, -5.7, -5.05]               // 燦烈的鼓、吉他
 ];
 function collide(p, r = 0.32) {
   p.x = Math.min(BOUNDS.x1, Math.max(BOUNDS.x0, p.x));
@@ -782,6 +809,7 @@ canvas.addEventListener('pointerup', e => {
     $('psText').textContent = mineP ? '這是你貼的海報' : `這是 ${P.d.by || '某位 EXO-L'} 貼的海報`;
     $('psDel').style.display = mineP ? '' : 'none'; $('ps').classList.add('on'); return;
   }
+  if (hc && hc.object.userData.egg) { eggTap(hc.object.userData.egg); return; }
   if (hc) { $('pcNote').textContent = '照片會貼在練習室的牆上，大家都看得到；只有你能把自己的拿下來'; $('pc').classList.add('on'); }
 });
 const CFG = window.L1485_CONFIG || {};
@@ -924,6 +952,147 @@ function syncPeers(peers) {
   $('count').textContent = '練習室：' + (others.size + (me.entered ? 1 : 0)) + ' 人';
   updateNpcVisibility();
 }
+
+// ---------- EXO 彩蛋 ----------
+const EGG = {};
+function eggPart(group, geo, m, pos, scale, rot) { const o = new THREE.Mesh(G[geo] || geo, m); o.position.set(...pos); o.scale.set(...scale); if (rot) o.rotation.set(...rot); o.castShadow = true; o.receiveShadow = true; group.add(o); return o; }
+function signTex(text, bg, fg, w = 512, h = 128, font = 60) { return canvasTex(w, h, (g) => { g.fillStyle = bg; g.beginPath(); g.roundRect(6, 6, w - 12, h - 12, 26); g.fill(); g.fillStyle = fg; g.font = `900 ${font}px "Zen Maru Gothic","Noto Sans TC",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 3); }); }
+function eggClickable(group, key) { group.traverse(o => { if (o.isMesh) { o.userData.egg = key; clickables.push(o); } }); }
+{
+  // 1) D.O. 的小廚房（西南角，靠南牆）
+  const k = new THREE.Group(); k.position.set(-6.6, 0, 5.62); room.add(k);
+  const wood = mat('#c9a27a', 0.8), white = mat('#f6f4ef', 0.6), steel = mat('#b9bec6', 0.35, 0.6);
+  eggPart(k, 'cube', wood, [0, 0.42, 0], [2.4, 0.84, 0.62]);
+  eggPart(k, 'cube', white, [0, 0.86, 0], [2.46, 0.05, 0.68]);
+  eggPart(k, 'cube', mat('#2a2b30', 0.6), [-0.5, 0.9, 0], [0.7, 0.03, 0.46]);                 // 爐子
+  for (const x of [-0.66, -0.34]) eggPart(k, 'cyl', mat('#555', 0.5), [x, 0.92, 0], [0.18, 0.012, 0.18]);
+  eggPart(k, 'cyl', steel, [-0.66, 1.0, 0], [0.26, 0.15, 0.26]);                               // 湯鍋
+  eggPart(k, 'cyl', mat('#e9572f', 0.55), [-0.34, 0.95, 0], [0.24, 0.05, 0.24]);               // 平底鍋
+  eggPart(k, 'cube', mat('#3a3b40', 0.5), [-0.15, 0.95, 0], [0.22, 0.02, 0.03]);
+  eggPart(k, 'sphere', mat('#f4a73a', 0.6), [0.35, 0.93, 0.02], [0.16, 0.1, 0.16]);           // 蛋
+  eggPart(k, 'cube', wood, [0.75, 0.9, 0], [0.42, 0.03, 0.3]);                                 // 砧板
+  eggPart(k, 'sphere', mat('#5cae4a', 0.8), [0.68, 0.96, 0], [0.12, 0.1, 0.12]);              // 蔬菜
+  eggPart(k, 'sphere', mat('#d93b3b', 0.7), [0.84, 0.95, 0.04], [0.09, 0.09, 0.09]);
+  for (let i = 0; i < 3; i++) eggPart(k, 'sphere', mat('#ffffff', 1), [-0.66 + i * 0.03, 1.2 + i * 0.12, 0], [0.12 - i * 0.02, 0.1, 0.1 - i * 0.02]);   // 蒸氣
+  const ks = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.38), new THREE.MeshBasicMaterial({ map: signTex("D.O. 的小廚房", '#fff8f1', '#c2410c'), transparent: true }));
+  ks.position.set(0, 1.75, 0.34 - 0.06); ks.rotation.y = Math.PI; k.add(ks);
+  EGG.steam = k.children.slice(-4, -1);
+  eggClickable(k, 'kitchen');
+
+  // 2) Suho 的隊長椅（西牆，沙發南邊）
+  const c = new THREE.Group(); c.position.set(-7.35, 0, 3.6); c.rotation.y = Math.PI / 2; room.add(c);
+  const velvet = mat('#2c4fa3', 0.85), gold = mat('#e2b44a', 0.3, 0.8);
+  eggPart(c, 'cube', velvet, [0, 0.28, 0], [0.95, 0.56, 0.8]);
+  eggPart(c, 'cube', velvet, [0, 0.95, -0.34], [0.95, 1.0, 0.18]);
+  for (const x of [-0.45, 0.45]) { eggPart(c, 'cube', velvet, [x, 0.66, 0], [0.16, 0.26, 0.8]); eggPart(c, 'cyl', gold, [x, 0.8, 0], [0.18, 0.04, 0.18], [Math.PI / 2, 0, 0]); }
+  eggPart(c, 'sphere', mat('#3a5fb8', 0.9), [0, 0.6, 0.02], [0.78, 0.14, 0.66]);
+  eggPart(c, 'cube', gold, [0, 1.47, -0.34], [1.0, 0.06, 0.2]);
+  for (let i = -2; i <= 2; i++) eggPart(c, 'tri', gold, [i * 0.18, 1.6, -0.34], [0.12, 0.05, 0.22], [0, 0, Math.PI / 2]);   // 小皇冠
+  const cp = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.16), new THREE.MeshBasicMaterial({ map: signTex('LEADER SUHO', '#e2b44a', '#2c2c34', 512, 128, 58), transparent: true }));
+  cp.position.set(0, 1.12, -0.24); c.add(cp);
+  eggClickable(c, 'suho');
+
+  // 3) 燦烈的鼓和吉他（東北角）
+  const b = new THREE.Group(); b.position.set(6.65, 0, -4.65); b.rotation.y = -Math.PI * 0.75; room.add(b);
+  const shell = mat('#b3262f', 0.35, 0.3), head = mat('#f3f1ea', 0.6), chrome = mat('#d6d9de', 0.25, 0.9);
+  const kick = eggPart(b, 'cyl', shell, [0, 0.32, 0], [0.62, 0.42, 0.62], [Math.PI / 2, 0, 0]);
+  eggPart(b, 'cyl', head, [0, 0.32, 0.22], [0.58, 0.02, 0.58], [Math.PI / 2, 0, 0]);
+  const kickLogo = new THREE.Mesh(new THREE.CircleGeometry(0.24, 32), new THREE.MeshBasicMaterial({ map: signTex('CY', '#f3f1ea', '#b3262f', 256, 256, 120) })); kickLogo.position.set(0, 0.32, 0.235); b.add(kickLogo);
+  EGG.toms = [eggPart(b, 'cyl', shell, [-0.2, 0.72, 0.05], [0.3, 0.22, 0.3], [0.35, 0, 0]), eggPart(b, 'cyl', shell, [0.2, 0.72, 0.05], [0.3, 0.22, 0.3], [0.35, 0, 0])];
+  eggPart(b, 'cyl', shell, [0.55, 0.45, 0.15], [0.32, 0.24, 0.32]);                                 // snare
+  eggPart(b, 'cyl', chrome, [0.55, 0.22, 0.15], [0.03, 0.44, 0.03]);
+  for (const [x, z] of [[-0.6, 0.15], [0.75, -0.25]]) { eggPart(b, 'cyl', chrome, [x, 0.5, z], [0.025, 1.0, 0.025]); }
+  EGG.cymbals = [eggPart(b, 'cyl', gold, [-0.6, 1.0, 0.15], [0.46, 0.015, 0.46]), eggPart(b, 'cyl', gold, [0.75, 1.0, -0.25], [0.4, 0.015, 0.4])];
+  const gt = new THREE.Group(); gt.position.set(5.38, 0, -5.38); gt.rotation.y = Math.PI * 0.25; room.add(gt);
+  const gbody = mat('#1d1d22', 0.3, 0.2);
+  eggPart(gt, 'cube', chrome, [0, 0.2, -0.08], [0.3, 0.03, 0.03]);                                   // stand
+  eggPart(gt, 'sphere', gbody, [0, 0.42, 0], [0.34, 0.36, 0.1]);
+  eggPart(gt, 'sphere', gbody, [0, 0.66, 0], [0.26, 0.26, 0.1]);
+  eggPart(gt, 'cube', mat('#f3f1ea', 0.5), [0, 0.5, 0.05], [0.16, 0.2, 0.012]);
+  eggPart(gt, 'cube', mat('#6b4428', 0.6), [0, 1.0, 0], [0.06, 0.62, 0.04]);
+  eggPart(gt, 'cube', mat('#2a2a2a', 0.6), [0, 1.34, 0], [0.09, 0.12, 0.05]);
+  EGG.guitar = gt;
+  eggClickable(b, 'band'); eggClickable(gt, 'band');
+  const bs_ = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.3), new THREE.MeshBasicMaterial({ map: signTex("CHANYEOL'S CORNER", '#1d1d22', '#ffd76a', 512, 128, 44), transparent: true }));
+  bs_.position.set(RW / 2 - 0.04, 2.2, -4.6); bs_.rotation.y = -Math.PI / 2; room.add(bs_);
+
+  // 4) Kai 家的狗狗（偶爾從角落跑過去）
+  const dogC = [['#7a4a2b', '#5e3820'], ['#f1e9dc', '#d9cdb9'], ['#a0683f', '#7f4f2e']];
+  EGG.dogs = dogC.map(([c1, c2], i) => {
+    const d = new THREE.Group(), fur = mat(c1, 1), fur2 = mat(c2, 1);
+    eggPart(d, 'sphere', fur, [0, 0.2, 0], [0.26, 0.2, 0.36]);
+    for (let j = 0; j < 6; j++) eggPart(d, 'sphere', fur, [(j % 2 ? 0.07 : -0.07), 0.27, -0.12 + j * 0.05], [0.12, 0.11, 0.12]);   // 捲毛
+    const hd = eggPart(d, 'sphere', fur, [0, 0.36, 0.2], [0.22, 0.22, 0.22]);
+    eggPart(d, 'sphere', fur, [0, 0.47, 0.2], [0.15, 0.1, 0.15]);
+    for (const sx of [-1, 1]) eggPart(d, 'sphere', fur2, [sx * 0.11, 0.32, 0.18], [0.08, 0.17, 0.1]);   // 垂耳
+    eggPart(d, 'sphere', fur2, [0, 0.33, 0.31], [0.1, 0.08, 0.1]);
+    eggPart(d, 'sphere', mat('#1a1414', 0.3), [0, 0.34, 0.36], [0.04, 0.03, 0.03]);
+    for (const sx of [-1, 1]) eggPart(d, 'sphere', mat('#1a1414', 0.3), [sx * 0.05, 0.39, 0.3], [0.03, 0.035, 0.02]);
+    d.legs = [[-0.07, 0.12], [0.07, 0.12], [-0.07, -0.12], [0.07, -0.12]].map(([x, z]) => eggPart(d, 'sphere', fur, [x, 0.07, z], [0.07, 0.14, 0.07]));
+    d.tail = eggPart(d, 'sphere', fur, [0, 0.3, -0.2], [0.1, 0.1, 0.1]);
+    d.visible = false; d.scale.setScalar(0.9 + i * 0.05); scene.add(d); return d;
+  });
+  EGG.dogT = -1; EGG.nextDog = 25 + Math.random() * 20;
+}
+window.__pdrEgg = EGG; window.__pdrEggTap = k => eggTap(k);
+const DISHES = [['泡菜炒飯', '🍳'], ['大醬湯', '🍲'], ['辣炒年糕', '🌶️'], ['雞蛋捲', '🥚'], ['紫菜飯捲', '🍙'], ['炸醬麵', '🍜'], ['韓式炸雞', '🍗'], ['部隊鍋', '🥘']];
+let eggKind = '';
+function cookDish() { const [n, e] = DISHES[Math.floor(Math.random() * DISHES.length)]; $('eggDish').textContent = e; $('eggText').textContent = `今天的料理是：${n}`; $('eggGo').dataset.dish = n; }
+function eggTap(kind) {
+  if (kind === 'kitchen') {
+    eggKind = kind; $('eggIcon').textContent = '👨‍🍳'; $('eggTitle').textContent = 'D.O. 煮好了！'; cookDish();
+    $('eggGo').textContent = '吃掉！😋'; $('eggMore').style.display = ''; $('egg').classList.add('on');
+  } else if (kind === 'band') { playRiff(); showHint('🎸 朴燦烈的吉他和鼓！', 2600); }
+  else if (kind === 'suho') { moneyRain(); showHint('💰 隊長請客！', 2600); }
+}
+$('eggGo').onclick = () => { const n = $('eggGo').dataset.dish || ''; $('egg').classList.remove('on'); if (me.anim) me.anim.hopT = 0; showHint(`${n} 好好吃～ 謝謝 D.O.！`, 2600); };
+$('eggMore').onclick = cookDish;
+$('eggClose').onclick = () => $('egg').classList.remove('on');
+for (const id of ['egg']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
+function moneyRain() {
+  const box = $('money');
+  for (let i = 0; i < 46; i++) {
+    const el = document.createElement(i % 3 ? 'b' : 'i'); if (el.tagName === 'I') { el.textContent = i % 2 ? '💸' : '💰'; el.style.fontSize = (22 + Math.random() * 16) + 'px'; } else el.textContent = '₩';
+    el.style.left = (Math.random() * 100) + 'vw'; el.style.animationDuration = (1.8 + Math.random() * 1.6) + 's'; el.style.animationDelay = (Math.random() * 0.9) + 's';
+    el.style.setProperty('--rot', ((Math.random() - 0.5) * 720) + 'deg'); box.append(el); setTimeout(() => el.remove(), 4000);
+  }
+}
+let actx = null;
+function playRiff() {
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { return; }
+  const t0 = actx.currentTime + 0.05, out = actx.createGain(); out.gain.value = 0.5; out.connect(actx.destination);
+  const dist = actx.createWaveShaper(), cv = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 128 - 1; cv[i] = Math.tanh(x * 4); } dist.curve = cv; dist.connect(out);
+  const chord = (t, f, d) => { for (const m of [1, 1.5, 2]) { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sawtooth'; o.frequency.value = f * m; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(dist); o.start(t); o.stop(t + d + 0.05); } };
+  const noise = (t, d, hp, v) => { const n = actx.createBufferSource(), buf = actx.createBuffer(1, actx.sampleRate * d, actx.sampleRate), ch = buf.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1; n.buffer = buf; const f = actx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp; const g = actx.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); n.connect(f); f.connect(g); g.connect(out); n.start(t); };
+  const kick = t => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.15); g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.25); };
+  const beat = 0.2, riff = [82.4, 82.4, 98, 110, 82.4, 82.4, 123.5, 110, 98, 98, 110, 0, 82.4, 98, 110, 146.8];
+  riff.forEach((f, i) => { const t = t0 + i * beat; if (f) chord(t, f, beat * 0.9); if (i % 4 === 0) kick(t); if (i % 4 === 2) noise(t, 0.15, 1500, 0.5); noise(t, 0.05, 7000, 0.15); });
+  noise(t0 + riff.length * beat, 1.2, 4000, 0.4); chord(t0 + riff.length * beat, 82.4, 1.2);
+  EGG.bandT = 0;
+}
+function eggTick(dt) {
+  const t = performance.now() / 1000;
+  if (EGG.steam) EGG.steam.forEach((m, i) => { m.position.y = 1.2 + ((t * 0.25 + i * 0.33) % 1) * 0.45; m.material.opacity = 1; });
+  if (EGG.bandT >= 0) { EGG.bandT += dt; const k = EGG.bandT;
+    EGG.cymbals.forEach((c, i) => { c.rotation.x = Math.sin(k * 30 + i) * 0.12 * Math.max(0, 1 - k / 4.5); });
+    EGG.toms.forEach((c, i) => { c.scale.y = 0.22 * (1 + Math.max(0, Math.sin(k * 15.7 + i * 2)) * 0.15); });
+    EGG.guitar.rotation.z = Math.sin(k * 20) * 0.05; if (k > 4.5) { EGG.bandT = -1; EGG.guitar.rotation.z = 0; } }
+  // Kai 的狗狗
+  if (!me.entered) return;
+  if (EGG.dogT < 0) { EGG.nextDog -= dt; if (EGG.nextDog <= 0) { EGG.dogT = 0; EGG.dogDir = Math.random() < 0.5 ? 1 : -1; EGG.dogZ = 2.4 + Math.random() * 0.6; EGG.dogs.forEach(d => d.visible = true); showHint('🐶 Kai 家的狗狗跑過去了！', 3000); } return; }
+  EGG.dogT += dt; const span = 13.5, sp = 3.2, x0 = EGG.dogDir > 0 ? -6.2 : 4.8;
+  EGG.dogs.forEach((d, i) => {
+    const x = x0 + EGG.dogDir * (EGG.dogT * sp - i * 0.6);
+    d.position.set(x, Math.abs(Math.sin((EGG.dogT * 14) + i)) * 0.05, EGG.dogZ + (i - 1) * 0.35 + Math.sin(EGG.dogT * 3 + i) * 0.1);
+    d.rotation.y = EGG.dogDir > 0 ? Math.PI / 2 : -Math.PI / 2;
+    d.legs.forEach((l, j) => { l.position.y = 0.07 + Math.max(0, Math.sin(EGG.dogT * 18 + j * Math.PI / 2)) * 0.05; });
+    d.tail.position.x = Math.sin(EGG.dogT * 25) * 0.05;
+    d.visible = EGG.dogDir > 0 ? (x > -6.4 && x < 4.9) : (x < 5 && x > -6.3);
+  });
+  if (EGG.dogT * sp > 11 + 1.5) { EGG.dogT = -1; EGG.nextDog = 50 + Math.random() * 60; EGG.dogs.forEach(d => d.visible = false); }
+}
+// 廁所卡：用勳雞的頭像做掉馬桶動畫
+new MutationObserver(() => { if ($('wc').classList.contains('on')) { const im = $('wcChick'); if (!im.src) im.src = thumbUrls[4]; const c = im.cloneNode(true); im.replaceWith(c); } }).observe($('wc'), { attributes: true, attributeFilter: ['class'] });
 // ---------- 自拍 ----------
 const selfie = { on: false, flip: false, yaw: 0, face: 0, snap: false, url: '' };
 function selfieOpen() {
@@ -1096,7 +1265,7 @@ function tick() {
     if (keys.has('KeyW') || keys.has('ArrowUp')) iz -= 1; if (keys.has('KeyS') || keys.has('ArrowDown')) iz += 1;
     if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1; if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
     const l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; }
-    me.moving = l > 0.12 && !selfie.on && !$('wc').classList.contains('on') && !$('mv').classList.contains('on') && !$('pc').classList.contains('on') && !$('ps').classList.contains('on') && !$('bye').classList.contains('on');
+    me.moving = l > 0.12 && !selfie.on && !$('egg').classList.contains('on') && !$('wc').classList.contains('on') && !$('mv').classList.contains('on') && !$('pc').classList.contains('on') && !$('ps').classList.contains('on') && !$('bye').classList.contains('on');
     if (me.seat >= 0 && me.moving) standUp();
     me.bumpCd = Math.max(0, me.bumpCd - dt); me.wcCd = Math.max(0, me.wcCd - dt);
     if (me.seat < 0) {
@@ -1159,6 +1328,7 @@ function tick() {
     animate(o.anim, dt, o.moving, o.seat >= 0);
     placeTag(o, p, o.name || '朋友', o.di);
   }
+  eggTick(dt);
   renderer.render(scene, camera);
   if (selfie.snap) { selfie.snap = false; finishShot(); }   // 一定要在 render 之後馬上讀畫面
   requestAnimationFrame(tick);
