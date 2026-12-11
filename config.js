@@ -35,6 +35,9 @@ window.L1485_CONFIG = {
   // 3-3) KASE-cream 房間投影幕播的影片（點投影幕播放）
   kaseVideo: "https://youtu.be/rUhvmVuLack",
 
+  // 3-4) 進 KASE-cream 房間的背景音樂（Cing 12/11：就是 cream 這首）
+  kaseMusic: "https://youtu.be/rUhvmVuLack",
+
   // 4) 電腦螢幕播放的 MV（YouTube 影片 ID）：EXO 'I'm Home'
   mvVideoId: "7hTbNeHqGD8",
 
