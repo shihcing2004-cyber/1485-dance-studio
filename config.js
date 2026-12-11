@@ -32,6 +32,9 @@ window.L1485_CONFIG = {
   // 3-2) 點練習室角落的鼓／吉他時換放的歌（再點一次或播完就換回練習室的歌）
   drumMusic: "https://youtu.be/gJ254rTVUC8",
 
+  // 3-3) KASE-cream 房間投影幕播的影片（點投影幕播放）
+  kaseVideo: "https://youtu.be/rUhvmVuLack",
+
   // 4) 電腦螢幕播放的 MV（YouTube 影片 ID）：EXO 'I'm Home'
   mvVideoId: "7hTbNeHqGD8",
 

@@ -860,7 +860,8 @@ const MV_ID = CFG.mvVideoId || '7hTbNeHqGD8';
 function ytEmbed(src) { const f = document.createElement('iframe'); f.src = src; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin'; return f; }
 const _openMv = () => { $('mvFrame').replaceChildren(ytEmbed('https://www.youtube.com/embed/' + MV_ID + '?autoplay=1&playsinline=1&rel=0')); };
 new MutationObserver(() => { if ($('mv').classList.contains('on') && !$('mvFrame').firstChild) _openMv(); }).observe($('mv'), { attributes: true });
-$('mvClose').onclick = () => { $('mv').classList.remove('on'); $('mvFrame').replaceChildren(); };
+let mvHold = false;
+$('mvClose').onclick = () => { $('mv').classList.remove('on'); $('mvFrame').replaceChildren(); if (mvHold) { mvHold = false; playMusic(); } };
 // 接受歌單網址、單一影片網址或「影片＋自動播放清單(Mix)」網址
 function playlistId(u) {
   u = u || ''; const L = /[?&]list=([A-Za-z0-9_-]+)/.exec(u), V = /(?:[?&]v=|youtu\.be\/|\/embed\/)([A-Za-z0-9_-]{11})/.exec(u);
@@ -1104,6 +1105,8 @@ function eggTap(kind) {
   else if (kind.startsWith('pw:')) powerTap(kind.slice(3));
   else if (kind === 'mic') micTap();
   else if (kind === 'tv') boothOpen();
+  else if (kind === 'proj') { const id = (playlistId(CFG.kaseVideo || '') || '|').split('|')[0]; if (!id) return; mvHold = false; try { if (ytP && ytReady && ytP.getPlayerState() === 1) { ytP.pauseVideo(); mvHold = true; } } catch (e) {}
+    $('mvFrame').replaceChildren(ytEmbed('https://www.youtube.com/embed/' + id + '?autoplay=1&playsinline=1&rel=0')); $('mv').classList.add('on'); }
   else if (kind === 'suho') { moneyRain(); showHint('💰 隊長請客！', 2600); }
 }
 $('eggGo').onclick = () => { const n = $('eggGo').dataset.dish || ''; $('egg').classList.remove('on'); if (me.anim) me.anim.hopT = 0; showHint(`${n} 好好吃～ 謝謝 D.O.！`, 2600); };
@@ -1293,15 +1296,49 @@ const kase = new THREE.Group(); kase.visible = false; scene.add(kase);
   const dart = canvasTex(256, 256, (g, w, h) => { const c = w / 2; for (let r = 6; r > 0; r--) { g.fillStyle = r % 2 ? '#1d1d1d' : '#f3ead2'; g.beginPath(); g.arc(c, c, r * 20, 0, 7); g.fill(); }
     for (let i = 0; i < 20; i++) { g.fillStyle = i % 2 ? '#c0392b' : '#27ae60'; g.beginPath(); g.moveTo(c, c); g.arc(c, c, 120, i * Math.PI / 10, (i + 0.5) * Math.PI / 10); g.closePath(); g.globalAlpha = 0.35; g.fill(); g.globalAlpha = 1; } g.fillStyle = '#c0392b'; g.beginPath(); g.arc(c, c, 10, 0, 7); g.fill(); });
   const db = new THREE.Mesh(new THREE.CircleGeometry(0.38, 40), new THREE.MeshStandardMaterial({ map: dart, roughness: 0.8 })); db.position.set(-KW / 2 + 0.02, 1.85, -2.6); db.rotation.y = Math.PI / 2; K.add(db);
-  [['#e74c3c', 'ROCK'], ['#f1c40f', 'POP'], ['#34495e', 'NIGHT'], ['#e67e22', 'FUN']].forEach(([c, s], i) => poster(0.55, 0.75, c, (g, W, H) => txt(g, s, W / 2, H / 2, 58, '#fff'), [-KW / 2 + 0.015, 1.9 + (i % 2) * 0.35, -1.4 + i * 0.75], Math.PI / 2, (i % 2 ? 0.05 : -0.04)));
+  [['#e74c3c', 'ROCK'], ['#f1c40f', 'POP'], ['#34495e', 'NIGHT'], ['#e67e22', 'FUN']].forEach(([c, s], i) => poster(0.55, 0.75, c, (g, W, H) => txt(g, s, W / 2, H / 2, 58, '#fff'), [-2.4 + i * 1.5, 1.9 + (i % 2) * 0.3, KD / 2 - 0.015], Math.PI, (i % 2 ? 0.05 : -0.04)));
+  // 西牆：投影幕（點了播 Cing 給的影片）
+  const pj = new THREE.Group(); pj.position.set(-KW / 2 + 0.05, 0, -0.25); pj.rotation.y = Math.PI / 2; K.add(pj);
+  const pjTex = canvasTex(640, 360, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#fdfaf3'); gr.addColorStop(1, '#ece6da'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(224,81,122,.9)'; g.beginPath(); g.arc(w / 2, h / 2 - 20, 54, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(w / 2 - 18, h / 2 - 50); g.lineTo(w / 2 + 30, h / 2 - 20); g.lineTo(w / 2 - 18, h / 2 + 10); g.fill();
+    g.fillStyle = '#3d3340'; g.font = '900 34px sans-serif'; g.textAlign = 'center'; g.fillText('點我播放', w / 2, h / 2 + 80); });
+  eggPart(pj, 'cube', new THREE.MeshBasicMaterial({ map: pjTex }), [0, 1.75, 0.02], [2.6, 1.46, 0.01]);
+  eggPart(pj, 'cyl', mat('#2a2a2e', 0.5), [0, 2.52, 0.05], [0.1, 2.8, 0.1], [0, 0, Math.PI / 2]);
+  eggPart(pj, 'cube', mat('#2a2a2e', 0.5), [0, 0.99, 0.03], [2.6, 0.04, 0.04]);
+  eggClickable(pj, 'proj');
+  // 天花板上的投影機
+  K.add(mesh('cube', mat('#e9e9ea', 0.5), [-2.6, KH - 0.25, -0.25], [0.42, 0.16, 0.36], 0, false)); K.add(mesh('cyl', mat('#e9e9ea', 0.5), [-2.6, KH - 0.08, -0.25], [0.04, 0.18, 0.04], 0, false));
+  K.add(mesh('cyl', mat('#111', 0.2), [-2.82, KH - 0.25, -0.25], [0.1, 0.04, 0.1], 0, false));
+  // 地毯：沙發前的米色長毛地毯、電視前的黑白格子地毯、門口的紅色地墊、角落的圓形花地毯
+  const rug = (w, d, tex, pos, r) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: tex, roughness: 1 })); m.rotation.x = -Math.PI / 2; m.rotation.z = r || 0; m.position.set(pos[0], 0.006 + (pos[2] || 0), pos[1]); m.receiveShadow = true; K.add(m); return m; };
+  rug(3.4, 2.2, canvasTex(256, 160, (g, w, h) => { g.fillStyle = '#e8dcc4'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${150 + Math.random() * 60},${130 + Math.random() * 50},${100 + Math.random() * 40},.25)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 5); } }), [0, -2.35]);
+  rug(2.2, 1.6, canvasTex(128, 96, (g, w, h) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 6; j++) { g.fillStyle = (i + j) % 2 ? '#1c1c1e' : '#efefef'; g.fillRect(i * 16, j * 16, 16, 16); } }), [3.4, 2.4, 0.001], -0.3);
+  rug(0.9, 1.3, canvasTex(64, 96, (g, w, h) => { g.fillStyle = '#b8323a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f3d27a'; g.lineWidth = 4; g.strokeRect(6, 6, w - 12, h - 12); }), [KW / 2 - 0.7, 0.6, 0.002]);
+  const roundRug = new THREE.Mesh(new THREE.CircleGeometry(1.0, 48), new THREE.MeshStandardMaterial({ map: canvasTex(256, 256, (g, w, h) => { const c = w / 2; ['#f2b880', '#e8735a', '#f6e3c1', '#6aa3a0', '#f2b880'].forEach((col, i) => { g.fillStyle = col; g.beginPath(); g.arc(c, c, 128 - i * 24, 0, 7); g.fill(); }); }), roughness: 1 }));
+  roundRug.rotation.x = -Math.PI / 2; roundRug.position.set(-3.6, 0.007, 1.2); K.add(roundRug);
+  // 牆上的插畫（手繪風）
+  const illo = (draw, pos, ry, w = 0.6, h = 0.75) => { K.add(mesh('cube', mat('#2b2420', 0.6), [pos[0] - Math.sin(ry) * 0.012, pos[1], pos[2] - Math.cos(ry) * 0.012], ry === 0 || ry === Math.PI ? [w + 0.06, h + 0.06, 0.02] : [0.02, h + 0.06, w + 0.06], 0, false)); poster(w, h, '#fbf6ea', draw, pos, ry, 0); };
+  illo((g, W, H) => { g.strokeStyle = '#222'; g.lineWidth = 5; g.fillStyle = '#f6d34a'; g.beginPath(); g.arc(W / 2, H / 2, 70, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.arc(W / 2 - 24, H / 2 - 14, 7, 0, 7); g.arc(W / 2 + 24, H / 2 - 14, 7, 0, 7); g.fillStyle = '#222'; g.fill(); g.beginPath(); g.arc(W / 2, H / 2 + 10, 34, 0.2, Math.PI - 0.2); g.stroke(); }, [3.9, 1.5, -KD / 2 + 0.03], 0);
+  illo((g, W, H) => { g.fillStyle = '#9bd3e0'; g.fillRect(20, 20, W - 40, H * 0.5); g.fillStyle = '#e8735a'; g.beginPath(); g.arc(W / 2, H * 0.48, 40, Math.PI, 0); g.fill(); g.fillStyle = '#3c6e71'; g.fillRect(20, H * 0.5, W - 40, H * 0.3); txt(g, 'SUNSET', W / 2, H * 0.88, 30, '#222'); }, [-KW / 2 + 0.03, 1.7, 2.0], Math.PI / 2);
+  illo((g, W, H) => { g.strokeStyle = '#d33'; g.lineWidth = 6; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(W / 2, H / 2, 20 + i * 18, 0, 7); g.stroke(); } txt(g, 'K', W / 2, H / 2, 40, '#222'); }, [-4.6, 1.3, -KD / 2 + 0.03], 0, 0.45, 0.45);
+  illo((g, W, H) => { g.fillStyle = '#f29cb8'; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(40 + (i % 3) * 88, 70 + Math.floor(i / 3) * 120, 30, 0, 7); g.fill(); } txt(g, 'cream ♥', W / 2, H - 30, 34, '#7a2a4a'); }, [4.8, 1.55, KD / 2 - 0.03], Math.PI);
+  // 小盆栽、懶骨頭、串燈
+  K.add(mesh('cyl', mat('#c96f4a', 0.8), [-5.4, 0.22, -3.9], [0.36, 0.44, 0.36])); for (let i = 0; i < 7; i++) { const l = mesh('sphere', mat('#3f7d4a', 0.9), [-5.4 + Math.cos(i) * 0.15, 0.6 + (i % 3) * 0.18, -3.9 + Math.sin(i) * 0.15], [0.22, 0.4, 0.1], i, false); l.rotation.z = (i - 3) * 0.3; K.add(l); }
+  K.add(mesh('sphere', mat('#e86f8a', 0.95), [-3.9, 0.3, 0.2], [0.9, 0.6, 0.9]));
+  for (let i = 0; i < 22; i++) { const x = -5.5 + i * 0.52; K.add(mesh('sphere', new THREE.MeshBasicMaterial({ color: i % 3 ? '#ffd890' : '#ff9a76' }), [x, KH - 0.35 - Math.sin(i / 21 * Math.PI) * 0.25 * 0 - Math.abs(Math.sin(i * 0.9)) * 0.12, -KD / 2 + 0.12], [0.06, 0.08, 0.06], 0, false)); }
+  // 坐在沙發上的兩個人（Cing 給的照片去背，不放名字）
+  const kLoad = new THREE.TextureLoader();
+  [['kase-kai', -0.66, 0.671], ['kase-sehun', 0.64, 0.557]].forEach(([f, x, a]) => { const H = 1.55, pm = new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.1, side: THREE.DoubleSide, opacity: 0 });
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), pm); pl.scale.set(H * a, H, 1); pl.position.set(x, 0.08 + H / 2, -3.25); K.add(pl);
+    kLoad.load(`assets/${f}.webp`, t => { t.colorSpace = THREE.SRGBColorSpace; pm.map = t; pm.opacity = 1; pm.needsUpdate = true; pl.scale.set(H * t.image.width / t.image.height, H, 1); }); });
   // 東牆：白色百葉窗（光從縫裡透進來）
   const blind = canvasTex(256, 256, (g, w, h) => { for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#fbfaf6' : '#e4e1d8'; g.fillRect(0, i * 16, w, 16); } });
   const bl = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.7), new THREE.MeshBasicMaterial({ map: blind })); bl.position.set(KW / 2 - 0.02, 1.75, -2.2); bl.rotation.y = -Math.PI / 2; K.add(bl);
   K.add(mesh('cube', mat('#ffffff', 0.6), [KW / 2 - 0.05, 0.88, -2.2], [0.1, 0.05, 2.5], 0, false));
   // 透進來的條紋光（照在地上）
-  const stripeTex = canvasTex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); for (let i = 0; i < 10; i++) { g.fillStyle = 'rgba(255,240,200,.55)'; g.fillRect(0, i * 26, w, 12); } });
+  const stripeTex = canvasTex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); for (let i = 0; i < 10; i++) { g.fillStyle = 'rgba(255,190,120,.32)'; g.fillRect(0, i * 26, w, 12); } });
   const sl = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 2.6), new THREE.MeshBasicMaterial({ map: stripeTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-  sl.rotation.x = -Math.PI / 2; sl.rotation.z = 0.25; sl.position.set(3.6, 0.012, -1.6); K.add(sl);
+  sl.rotation.x = -Math.PI / 2; sl.rotation.z = 0.25; sl.position.set(3.0, 0.012, -1.5); sl.scale.set(1.1, 1.1, 1); K.add(sl);
   // 黑色皮沙發（靠北牆）＋黑白格子抱枕
   const leather = mat('#1a1a1d', 0.35, 0.1);
   K.add(mesh('cube', leather, [0, 0.22, -3.75], [3.6, 0.44, 1.0]));
@@ -1344,41 +1381,58 @@ const kase = new THREE.Group(); kase.visible = false; scene.add(kase);
       else p.add(mesh('cap', mat(pants, 0.9), [s * 0.11, 0.38, 0], [0.16, 0.5, 0.16])); }
     return p; };
   // 小雞頭套：白色毛衣＋粉紅十字
-  const duck = person([1.2, 0, -3.55], 0, '#f1eeea', '#6d7078', true);
-  const dh = new THREE.Group(); dh.position.y = 1.32; duck.add(dh);
+  const duck = person([2.65, 0, -3.5], -0.35, '#f1eeea', '#6d7078', false);
+  const dh = new THREE.Group(); dh.position.y = 1.52; duck.add(dh);
   dh.add(mesh('sphere', mat('#d8dc5a', 0.95), [0, 0.05, 0], [0.5, 0.56, 0.5]));
   const bk = mesh('sphere', mat('#f08a24', 0.6), [0, 0.0, 0.25], [0.22, 0.1, 0.24]); dh.add(bk);
   for (const s of [-1, 1]) dh.add(mesh('sphere', mat('#111', 0.3), [s * 0.12, 0.12, 0.21], [0.05, 0.06, 0.03]));
   const cross = canvasTex(64, 64, (g) => { g.fillStyle = '#f1eeea'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#f49ab6'; g.fillRect(24, 8, 16, 48); g.fillRect(8, 24, 48, 16); });
-  const cr = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.26), new THREE.MeshStandardMaterial({ map: cross })); cr.position.set(0, 0.95, 0.215); duck.add(cr);
+  const cr = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.26), new THREE.MeshStandardMaterial({ map: cross })); cr.position.set(0, 1.15, 0.215); duck.add(cr);
   // 熊頭套：黑色帽T＋粉紅圍巾
-  const bear = person([-1.25, 0, -3.5], 0.15, '#2a2a2e', '#4a4b52', true);
-  const bh = new THREE.Group(); bh.position.y = 1.32; bear.add(bh);
+  const bear = person([-2.65, 0, -3.45], 0.35, '#2a2a2e', '#4a4b52', false);
+  const bh = new THREE.Group(); bh.position.y = 1.52; bear.add(bh);
   const bfur = mat('#4a2e22', 1);
   bh.add(mesh('sphere', bfur, [0, 0.03, 0], [0.56, 0.52, 0.52]));
   for (const s of [-1, 1]) bh.add(mesh('sphere', bfur, [s * 0.2, 0.25, 0], [0.16, 0.16, 0.1]));
   bh.add(mesh('sphere', mat('#7a5240', 1), [0, -0.04, 0.22], [0.2, 0.15, 0.14])); bh.add(mesh('sphere', mat('#111', 0.3), [0, 0.0, 0.29], [0.06, 0.04, 0.04]));
   for (const s of [-1, 1]) bh.add(mesh('sphere', mat('#111', 0.3), [s * 0.12, 0.1, 0.24], [0.045, 0.05, 0.03]));
-  bear.add(mesh('cyl', mat('#e7a1b8', 0.9), [0, 1.03, 0.02], [0.34, 0.08, 0.3]));
+  bear.add(mesh('cyl', mat('#e7a1b8', 0.9), [0, 1.23, 0.02], [0.34, 0.08, 0.3]));
   K.userData.heads = [dh, bh];
-  // 保母車回程點（地上的光圈）
-  const ex = new THREE.Group(); ex.position.set(-3.2, 0, 3.4); K.add(ex);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.55, 48), new THREE.MeshBasicMaterial({ color: '#ffd76a', transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
-  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; ex.add(ring);
-  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 2.4, 32, 1, true), new THREE.MeshBasicMaterial({ color: '#ffe9a8', transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false }));
-  col.position.y = 1.2; ex.add(col);
-  const exSign = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.24), new THREE.MeshBasicMaterial({ map: signTex('保母車', '#ffd76a', '#3d3340', 512, 128, 64), transparent: true }));
-  exSign.position.y = 1.55; ex.add(exSign); K.userData.exit = { ring, col, sign: exSign };
+  // 出口：灰色的門（上面掛小籃框、貼紙），走過去跳出跟 MAMA 一樣的字卡
+  const dr = new THREE.Group(); dr.position.set(KW / 2 - 0.02, 0, 0.6); dr.rotation.y = -Math.PI / 2; K.add(dr);
+  dr.add(mesh('cube', mat('#8d9096', 0.55), [0, 1.08, 0.03], [1.0, 2.16, 0.06], 0, false));
+  dr.add(mesh('cube', mat('#f3f1ec', 0.8), [0, 1.1, 0.01], [1.14, 2.26, 0.03], 0, false));
+  dr.add(mesh('sphere', mat('#d8dbe0', 0.2, 0.9), [-0.4, 1.0, 0.09], [0.07, 0.07, 0.07], 0, false));
+  const bb = canvasTex(256, 200, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d33'; g.lineWidth = 6; g.strokeRect(70, 70, 116, 90); g.fillStyle = '#111'; g.font = '900 34px sans-serif'; g.textAlign = 'center'; g.fillText('EXO', w / 2, 108); g.fillText('KASE', w / 2, 146); });
+  const bbm = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.39), new THREE.MeshStandardMaterial({ map: bb, roughness: 0.6 })); bbm.position.set(0.05, 1.95, 0.075); dr.add(bbm);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.012, 8, 24), mat('#e8501c', 0.4)); rim.rotation.x = Math.PI / 2; rim.position.set(0.05, 1.77, 0.2); dr.add(rim);
+  const net = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.07, 0.16, 12, 1, true), new THREE.MeshBasicMaterial({ color: '#ffffff', wireframe: true })); net.position.set(0.05, 1.69, 0.2); dr.add(net);
+  const stk = (w, h, draw, x, y, r) => { const t = canvasTex(128, Math.round(128 * h / w), (g, W, H) => { g.clearRect(0, 0, W, H); draw(g, W, H); }); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true })); m.position.set(x, y, 0.065); m.rotation.z = r; dr.add(m); };
+  stk(0.42, 0.24, (g, W, H) => { g.fillStyle = '#fff'; g.beginPath(); g.roundRect(2, 2, W - 4, H - 4, 20); g.fill(); g.fillStyle = '#222'; g.font = 'italic 900 40px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Cream', W / 2, H / 2); }, -0.2, 1.42, 0.15);
+  stk(0.16, 0.2, (g, W, H) => { g.fillStyle = '#e8644a'; g.fillRect(0, 0, W, H); g.fillStyle = '#f6d34a'; g.beginPath(); g.arc(W / 2, H / 2, 30, 0, 7); g.fill(); }, 0.3, 1.3, -0.05);
+  stk(0.14, 0.14, (g, W, H) => { g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#4a7fd6'; g.font = '900 60px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('★', W / 2, H / 2); }, 0.25, 1.62, 0.1);
+  const exSign = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.2), new THREE.MeshBasicMaterial({ map: signTex('EXIT 出口', '#1f9d55', '#ffffff', 256, 96, 46), transparent: true })); exSign.position.set(0, 2.42, 0.03); dr.add(exSign);
+  // 門邊的立燈＋小邊桌（錄影裡門旁那盞）
+  K.add(mesh('cyl', mat('#d8dbe0', 0.3, 0.8), [KW / 2 - 0.35, 0.9, 1.55], [0.04, 1.8, 0.04], 0, false));
+  K.add(mesh('sphere', new THREE.MeshBasicMaterial({ color: '#fff0c8' }), [KW / 2 - 0.35, 1.85, 1.55], [0.22, 0.16, 0.22], 0, false));
+  K.add(mesh('cyl', mat('#222', 0.5), [KW / 2 - 0.4, 0.55, -0.35], [0.4, 0.04, 0.4], 0, false)); K.add(mesh('cyl', mat('#222', 0.5), [KW / 2 - 0.4, 0.27, -0.35], [0.05, 0.54, 0.05], 0, false));
+  K.add(mesh('cyl', mat('#e8501c', 0.4), [KW / 2 - 0.42, 0.62, -0.33], [0.08, 0.12, 0.08], 0, false));
   // 燈：暖白色
-  const kl = new THREE.PointLight('#fff4e0', 5, 10, 1.5); kl.position.set(0, KH - 0.3, -1); K.add(kl);
-  const kl2 = new THREE.PointLight('#fff4e0', 3, 9, 1.5); kl2.position.set(-3, KH - 0.3, 2); K.add(kl2);
+  // 燈光：日落從百葉窗曬進來的橘黃光
+  const sun2 = new THREE.DirectionalLight('#ffa25a', 2.6); sun2.position.set(9, 2.6, -2.4); sun2.target.position.set(-2, 0, -1); K.add(sun2); K.add(sun2.target);
+  K.add(new THREE.HemisphereLight('#ffcf99', '#7a4a30', 0.9));
+  const kl = new THREE.PointLight('#ffb070', 4, 10, 1.5); kl.position.set(0, KH - 0.3, -1); K.add(kl);
+  const kl2 = new THREE.PointLight('#ffc890', 2.5, 9, 1.5); kl2.position.set(-3, KH - 0.3, 2); K.add(kl2);
+  // 牆上也有一條條的光
+  const wallStripes = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.8), new THREE.MeshBasicMaterial({ map: stripeTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 }));
+  wallStripes.position.set(-2.2, 1.6, -KD / 2 + 0.03); wallStripes.rotation.z = -0.3; K.add(wallStripes);
 }
-const KASE_OBST = [[-2.15, 2.15, -4.5, -3.2], [-0.85, 0.85, -2.8, -2.0], [-5.2, -4.0, 2.0, 3.2], [3.6, 5.2, 1.5, 3.1]];
+const KASE_OBST = [[-3.0, 3.0, -4.5, -3.1], [-4.5, -3.3, -0.3, 0.7], [-5.8, -5.0, -4.3, -3.5], [-0.85, 0.85, -2.8, -2.0], [-5.2, -4.0, 2.0, 3.2], [3.6, 5.2, 1.5, 3.1]];
 const SCENES = {
   room: { label: '回練習室', music: () => CFG.dotPlaylist, exitBack: [EXIT_X, 4.6], group: room, spawn: [-1.0, 3.6], bounds: ROOM_BOUNDS, obst: ROOM_OBST, bg: '#3a3d42' },
   mama: { label: 'MAMA', music: () => CFG.mamaMusic, exitBack: [5.0, 3.0], group: mama, spawn: [0, 3.2], bounds: { x0: -8.6, x1: 8.6, z0: -5.6, z1: 5.6 },
           obst: [], bg: '#0d141c', fog: ['#22303d', 6, 22] },
-  kase: { label: 'KASE-cream', music: () => CFG.kaseMusic || CFG.dotPlaylist, exitBack: [-2.5, 2.7], group: kase, spawn: [0.6, 1.6], bounds: { x0: -KW / 2 + 0.4, x1: KW / 2 - 0.4, z0: -KD / 2 + 0.4, z1: KD / 2 - 0.4 },
+  kase: { label: 'KASE-cream', music: () => CFG.kaseMusic || CFG.dotPlaylist, exitBack: [KW / 2 - 1.5, 0.6], group: kase, spawn: [0.6, 1.6], bounds: { x0: -KW / 2 + 0.4, x1: KW / 2 - 0.3, z0: -KD / 2 + 0.4, z1: KD / 2 - 0.4 },
           obst: KASE_OBST, bg: '#2a2622', cam: [KW / 2 - 0.3, KD / 2 - 0.3, KH - 0.3] }
 };
 function openVan() {
@@ -1404,7 +1458,7 @@ function goScene(id, instant) {
 }
 
 // 出口：跳出字卡選目的地（保母車）
-const inSceneExit = p => me.scene === 'room' ? inExit(p) : me.scene === 'mama' ? Math.hypot(p.x - 6.0, p.z - 3.8) < 0.5 : me.scene === 'kase' ? Math.hypot(p.x + 3.2, p.z - 3.4) < 0.5 : false;
+const inSceneExit = p => me.scene === 'room' ? inExit(p) : me.scene === 'mama' ? Math.hypot(p.x - 6.0, p.z - 3.8) < 0.5 : me.scene === 'kase' ? p.x > KW / 2 - 0.75 && Math.abs(p.z - 0.6) < 0.5 : false;
 function openBye() {
   $('byeText').innerHTML = me.scene === 'room' ? '期待你<br>回來練習' : '要走了嗎？';
   const box = $('byeDest'); box.replaceChildren();
@@ -1420,7 +1474,7 @@ function openBye() {
 }
 const tmpV = new THREE.Vector3();
 function sceneTick(dt) {
-  if (kase.visible) { const t = performance.now() / 1000, E = kase.userData.exit; E.ring.material.opacity = 0.6 + Math.sin(t * 3) * 0.25; E.col.material.opacity = 0.08 + Math.sin(t * 3) * 0.04; E.sign.lookAt(camera.position.x, E.sign.getWorldPosition(tmpV).y, camera.position.z);
+  if (kase.visible) { const t = performance.now() / 1000;
     kase.userData.heads.forEach((h, i) => { h.rotation.z = Math.sin(t * 1.3 + i * 2) * 0.08; h.rotation.y = Math.sin(t * 0.7 + i) * 0.25; }); kase.userData.neon.material.opacity = 0.85 + Math.sin(t * 7) * 0.1 * (Math.sin(t * 0.9) > 0.8 ? 1 : 0); }
   if (!mama.visible) return; const t = performance.now() / 1000; powerTick(dt);
   mama.userData.fogs.forEach((f, i) => { if (f.rotation.x) f.rotation.z += dt * 0.02 * (i % 2 ? 1 : -1); else f.position.x += Math.sin(t * 0.2 + i) * dt * 0.1; });
