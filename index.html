@@ -292,7 +292,8 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#3a3d42');
 const camera = new THREE.PerspectiveCamera(55, 1, 0.05, 60);
-function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+function viewSize() { const c = renderer.domElement; return [c.clientWidth || innerWidth, c.clientHeight || innerHeight]; }   // 用畫布實際大小（App 內建瀏覽器的 innerHeight 會不準）
+function resize() { const [w, h] = viewSize(); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
 const RW = 16, RD = 12, RH = 4, EXIT_X = 0.9;
@@ -1627,8 +1628,7 @@ const kase = new THREE.Group(); kase.visible = false; scene.add(kase);
   hidL('K', [-2.12, 0.42, -3.45], -Math.PI / 2, 0.15, '#59c3ff');    // 沙發左邊扶手的外側
   hidL('S', [-KW / 2 + 0.04, 0.22, 3.55], Math.PI / 2, -0.12, '#ffd84a');   // 白磁磚牆角落、紅色小餐桌後面的牆腳
   // 西南角：白磁磚牆＋紅色小餐桌（錄影裡碰杯的地方）
-  const tile = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d5d8dc'; g.lineWidth = 3; for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(0, i * 32); g.lineTo(w, i * 32); g.stroke(); for (let j = 0; j <= 4; j++) { g.beginPath(); const x = j * 64 + (i % 2) * 32; g.moveTo(x, i * 32); g.lineTo(x, i * 32 + 32); g.stroke(); } } }, [2, 1]);
-  plane(2.6, 1.6, new THREE.MeshStandardMaterial({ map: tile, roughness: 0.3 }), [-KW / 2 + 0.02, 0.8, 2.6], Math.PI / 2);
+  // （白磁磚牆拿掉了：Cing 要牆面統一灰色）
   K.add(mesh('cyl', mat('#c0392b', 0.4), [-4.6, 0.72, 2.6], [1.0, 0.05, 1.0])); K.add(mesh('cyl', mat('#ddd', 0.3, 0.8), [-4.6, 0.36, 2.6], [0.08, 0.72, 0.08]));
   for (const [x, z] of [[-4.75, 2.5], [-4.45, 2.72]]) K.add(mesh('cyl', mat('#8e1b1b', 0.3), [x, 0.84, z], [0.12, 0.2, 0.12]));
   // 舊電視（東南邊，木頭櫃子上）：點了進九宮格濾鏡自拍
@@ -1762,7 +1762,7 @@ function pjTick() {
   const on = me.scene === 'kase' && !selfie.on; $('css3d').style.display = on ? '' : 'none'; if (!on) return;
   pjEnsure(); if (!pjObj) return; const pj = SCENES.kase.group.userData.pj; pj.updateWorldMatrix(true, false);
   pjObj.position.set(0, 1.75, 0.03).applyMatrix4(pj.matrixWorld); pj.getWorldQuaternion(pjObj.quaternion);
-  if (css3d.domElement.style.width !== innerWidth + 'px') css3d.setSize(innerWidth, innerHeight);
+  const [vw, vh] = viewSize(); if (css3d.domElement.style.width !== vw + 'px' || css3d.domElement.style.height !== vh + 'px') { css3d.setSize(vw, vh); resize(); }   // 投影跟畫面用同一個大小，才會對齊
   css3d.render(cssScene, camera);
 }
 
