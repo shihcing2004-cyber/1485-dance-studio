@@ -1284,14 +1284,15 @@ function eggTap(kind) {
   else if (kind === 'mic') micTap();
   else if (kind === 'tv') boothOpen();
   else if (kind === 'fries') friesTap();
+  else if (kind === 'blind') blindTap();
   else if (kind === 'hidK' || kind === 'hidS') hidFound(kind.slice(3));
   else if (kind === 'proj') { const id = (playlistId(CFG.kaseVideo || '') || '|').split('|')[0]; if (!id) return; mvHold = wantMusic; clearTimeout(askT); $('mp').classList.remove('ask'); try { if (ytP && ytReady) ytP.pauseVideo(); } catch (e) {}   // 備用：牆上播放器沒出來時，點投影幕就跳出影片
     $('mvFrame').replaceChildren(ytEmbed('https://www.youtube.com/embed/' + id + '?autoplay=1&playsinline=1&rel=0')); $('mv').classList.add('on'); }
   else if (kind === 'suho') { moneyRain(); showHint('💰 隊長請客！', 2600); }
 }
-$('eggGo').onclick = () => { const n = $('eggGo').dataset.dish || ''; $('egg').classList.remove('on'); if (me.anim) me.anim.hopT = 0; if (eggKind === 'ks') { showHint('🍗 雞腿好好吃！', 2600); return; } showHint(`${n} 好好吃～ 謝謝 D.O.！`, 2600); };
+$('eggGo').onclick = () => { const n = $('eggGo').dataset.dish || ''; $('egg').classList.remove('on'); if (me.anim) me.anim.hopT = 0; if (eggKind === 'ks') { showHint('🍗 雞腿好好吃！', 2600); return; } if (eggKind === 'win') { kase.userData.blind.want = 0; return; } showHint(`${n} 好好吃～ 謝謝 D.O.！`, 2600); };
 $('eggMore').onclick = cookDish;
-$('eggClose').onclick = () => $('egg').classList.remove('on');
+$('eggClose').onclick = () => { $('egg').classList.remove('on'); if (eggKind === 'win') kase.userData.blind.want = 0; };
 for (const id of ['egg']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
 // 隊長麥克風：放音檔（只有自己聽得到），放的時候背景音樂先調小聲
 let micAudio = null;
@@ -1592,7 +1593,14 @@ const kase = new THREE.Group(); kase.visible = false; scene.add(kase);
     kLoad.load(`assets/${f}.webp`, t => { t.colorSpace = THREE.SRGBColorSpace; pm.map = t; pm.needsUpdate = true; pl.visible = true; pl.scale.set(H * t.image.width / t.image.height, H, 1); }); });
   // 東牆：白色百葉窗（光從縫裡透進來）
   const blind = canvasTex(256, 256, (g, w, h) => { for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#fbfaf6' : '#e4e1d8'; g.fillRect(0, i * 16, w, 16); } });
-  const bl = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.7), new THREE.MeshBasicMaterial({ map: blind, color: '#d9d4cc' })); bl.position.set(KW / 2 - 0.02, 1.75, -2.2); bl.rotation.y = -Math.PI / 2; K.add(bl);
+  // 點百葉窗 → 捲上去、露出窗外的夕陽，跳出 Cing 給的照片
+  const blG = new THREE.Group(); blG.position.set(KW / 2 - 0.02, 1.75, -2.2); blG.rotation.y = -Math.PI / 2; K.add(blG);
+  const sky = canvasTex(256, 192, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#6f86b8'); gr.addColorStop(0.55, '#f2a37a'); gr.addColorStop(1, '#ffd9a0'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ffe9b8'; g.beginPath(); g.arc(w * 0.7, h * 0.78, 22, 0, 7); g.fill(); g.fillStyle = '#3b3446'; for (let i = 0; i < 12; i++) { const bw = 14 + (i * 7) % 16, bh = 30 + (i * 37) % 70; g.fillRect(i * 22, h - bh, bw, bh); } g.fillStyle = '#e9e6de'; g.fillRect(w / 2 - 3, 0, 6, h); g.fillRect(0, h / 2 - 3, w, 6); });
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.7), new THREE.MeshBasicMaterial({ map: sky })); win.position.z = -0.006; blG.add(win);
+  const bl = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.7), new THREE.MeshBasicMaterial({ map: blind, color: '#d9d4cc' })); blG.add(bl);
+  const rail = new THREE.Mesh(G.cube, mat('#f4f2ec', 0.5)); rail.scale.set(2.5, 0.1, 0.06); rail.position.set(0, 0.87, 0.02); blG.add(rail);
+  eggClickable(blG, 'blind'); K.userData.blind = { m: bl, open: 0, want: 0 };
   K.add(mesh('cube', mat('#ffffff', 0.6), [KW / 2 - 0.05, 0.88, -2.2], [0.1, 0.05, 2.5], 0, false));
   // 透進來的條紋光（照在地上）
   const stripeTex = canvasTex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); for (let i = 0; i < 10; i++) { g.fillStyle = 'rgba(255,214,170,.22)'; g.fillRect(0, i * 26, w, 12); } });
@@ -1693,7 +1701,8 @@ const kase = new THREE.Group(); kase.visible = false; scene.add(kase);
   K.add(mesh('cyl', mat('#e8501c', 0.4), [KW / 2 - 0.42, 0.62, -0.33], [0.08, 0.12, 0.08], 0, false));
   // 燈：暖白色
   // 燈光：日落從百葉窗曬進來的橘黃光
-  const sun2 = new THREE.DirectionalLight('#ffd2a8', 1.7);   // 從百葉窗進來的光，比之前收斂、少一點橘 sun2.position.set(9, 2.6, -2.4); sun2.target.position.set(-2, 0, -1); K.add(sun2); K.add(sun2.target);
+  const sun2 = new THREE.DirectionalLight('#ffd2a8', 1.7);   // 從百葉窗進來的光，比之前收斂、少一點橘
+  sun2.position.set(9, 2.6, -2.4); sun2.target.position.set(-2, 0, -1); K.add(sun2); K.add(sun2.target);
   K.add(new THREE.HemisphereLight('#dde2ea', '#2a2422', 0.6));
   const kl = new THREE.PointLight('#ff4a55', 2.2, 6, 1.6); kl.position.set(1.5, 2.4, -3.6); K.add(kl);   // CREAM 霓虹淡淡的紅
   const kl3 = new THREE.PointLight('#fff1e0', 3, 8, 1.5); kl3.position.set(-0.6, KH - 0.4, -2.4); K.add(kl3);   // 沙發上方
@@ -1878,13 +1887,19 @@ function friesTap() { if (!me.avatar) return; me.friesUntil = Date.now() + 9000;
   clearTimeout(friesTap.t); friesTap.t = setTimeout(() => { if (me.avatar) setFries(me.avatar, false); sendPresence(true); }, 9000); }
 // 5) 找 K 和 S
 const HID = new Set();
+function blindTap() {   // 百葉窗捲上去 → 跳出 Cing 給的照片；再點或按關窗就放下來
+  const B = kase.userData.blind; if (!B) return; if (B.want) { B.want = 0; return; } B.want = 1;
+  setTimeout(() => { if (!B.want) return; eggKind = 'win'; $('eggIcon').textContent = '🪟'; $('eggTitle').textContent = '窗外有人！👀'; const im = new Image(); im.src = 'assets/kase-win.jpg'; im.alt = '';
+    im.style.cssText = 'width:100%;max-height:52vh;object-fit:contain;border-radius:14px;display:block'; $('eggDish').replaceChildren(im); $('eggText').textContent = ''; $('eggGo').textContent = '關窗'; $('eggMore').style.display = 'none'; $('egg').classList.add('on'); }, 900);
+}
+function blindTick(dt) { const B = kase.userData.blind; if (!B) return; B.open += (B.want - B.open) * Math.min(1, dt * 3.5); const s = 1 - B.open * 0.9; B.m.scale.y = s; B.m.position.y = 0.85 * (1 - s); }
 function hidFound(ch) {
   const gp = kase.userData['hid' + ch]; if (gp) { gp.userData.pop = 0.4; }
   if (HID.has(ch)) { showHint(`已經找到 ${ch} 了，還差 ${HID.has('K') ? 'S' : 'K'}`, 1800); return; } HID.add(ch);
   if (HID.size < 2) { showHint(`✨ 找到 ${ch}！還有一個藏在房間裡`, 2400); return; }
   eggKind = 'ks'; $('eggIcon').textContent = '🍗'; $('eggTitle').textContent = '啊哈！請你吃雞腿'; $('eggDish').textContent = ''; $('eggText').textContent = 'K 和 S 都被你找到了！'; $('eggGo').textContent = '謝謝！🍗'; $('eggMore').style.display = 'none'; $('egg').classList.add('on'); confettiBurst(true);
 }
-function kaseEggTick(dt) { yaTick(dt); partyTick(dt); for (const ch of ['K', 'S']) { const gp = kase.userData['hid' + ch]; if (gp && gp.userData.pop > 0) { gp.userData.pop -= dt; gp.scale.setScalar(1 + Math.sin(gp.userData.pop / 0.4 * Math.PI) * 0.6); } } }
+function kaseEggTick(dt) { yaTick(dt); blindTick(dt); partyTick(dt); for (const ch of ['K', 'S']) { const gp = kase.userData['hid' + ch]; if (gp && gp.userData.pop > 0) { gp.userData.pop -= dt; gp.scale.setScalar(1 + Math.sin(gp.userData.pop / 0.4 * Math.PI) * 0.6); } } }
 window.__pdrBall = () => ({ ...BALL, me: [+me.pos.x.toFixed(2), +me.pos.z.toFixed(2)] });
 function sceneTick(dt) {
   if (kase.visible) { confettiTick(dt); ballTick(dt); kaseEggTick(dt); }
