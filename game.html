@@ -335,13 +335,29 @@ function canvasTex(w, h, draw, repeat) {
   room.add(mesh('cube', sofa2, [sx + 1, 0.2, -1.5], [1, 0.4, 0.98]));
   room.add(mesh('sphere', sofa, [sx + 1, 0.43, -1.5], [0.92, 0.16, 0.92]));
   room.add(mesh('sphere', mat('#4b5566', 0.95), [sx + 0.05, 0.55, 1.1], [0.6, 0.18, 0.5]));
+  // 抱枕：粉絲手繪風的 EXO 舊 logo（六角形出道 logo、圓圈 logo）
+  const pillowTex = [
+    canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#16161b'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#d9dce3'; g.lineWidth = 10; g.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; g.lineTo(128 + Math.cos(a) * 92, 128 + Math.sin(a) * 92); } g.closePath(); g.stroke();
+      g.lineWidth = 3; g.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; g.lineTo(128 + Math.cos(a) * 76, 128 + Math.sin(a) * 76); } g.closePath(); g.stroke();
+      g.fillStyle = '#f2f3f7'; g.font = '900 58px "Arial Black",Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('EXO', 128, 132); }),
+    canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#f6f4ef'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#1b1b20'; g.lineWidth = 9; g.beginPath(); g.arc(128, 128, 90, 0, 7); g.stroke();
+      g.fillStyle = '#1b1b20'; g.font = 'italic 900 62px Georgia,serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('EXO', 128, 120);
+      g.font = '700 18px Arial,sans-serif'; g.fillText('WE ARE ONE', 128, 172); })
+  ];
+  [[-1.0, 0], [1.02, 1]].forEach(([z, k]) => {
+    const face = new THREE.MeshStandardMaterial({ map: pillowTex[k], roughness: 0.95 }), side = mat(k ? '#f6f4ef' : '#16161b', 0.95);
+    const pl = new THREE.Mesh(G.cube, [side, side, side, side, face, side]);   // +z 面放圖，轉 90 度朝向房間
+    pl.scale.set(0.48, 0.48, 0.14); pl.position.set(sx - 0.16, 0.68, z); pl.rotation.set(0, Math.PI / 2, 0); pl.rotateX(-0.28); pl.castShadow = true; room.add(pl);
+  });
   // white low tables
   for (const z of [0.9, -0.4]) {
-    room.add(mesh('cube', mat('#f4f4f2', 0.5), [sx + 1.6, 0.35, z], [0.55, 0.03, 1.2]));
-    for (const a of [-1, 1]) for (const b of [-1, 1]) room.add(mesh('cyl', mat('#f4f4f2', 0.5), [sx + 1.6 + a * 0.23, 0.17, z + b * 0.55], [0.03, 0.34, 0.03]));
+    room.add(mesh('cube', mat('#f4f4f2', 0.5), [sx + 2.3, 0.35, z], [0.55, 0.03, 1.2]));
+    for (const a of [-1, 1]) for (const b of [-1, 1]) room.add(mesh('cyl', mat('#f4f4f2', 0.5), [sx + 2.3 + a * 0.23, 0.17, z + b * 0.55], [0.03, 0.34, 0.03]));
   }
   // 桌上的炸雞、年糕、可樂
-  const tx = sx + 1.6, ty = 0.365;
+  const tx = sx + 2.3, ty = 0.365;
   const stripe = canvasTex(128, 64, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#d8262f'; g.fillRect(i * w / 8, 0, w / 8, h); } });
   const colaTex = canvasTex(64, 128, (g, w, h) => { g.fillStyle = '#c8102e'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(0, 70); g.bezierCurveTo(20, 50, 44, 90, 64, 62); g.lineTo(64, 74); g.bezierCurveTo(44, 100, 20, 60, 0, 82); g.fill(); });
   const fry = [mat('#c98a3a', 1), mat('#b8752c', 1), mat('#d99a45', 1)];
@@ -401,7 +417,7 @@ function canvasTex(w, h, draw, repeat) {
 }
 const BOUNDS = { x0: -RW / 2 + 0.35, x1: RW / 2 - 0.35, z0: -RD / 2 + 0.35, z1: RD / 2 - 0.35 };
 const OBST = [
-  [-8, -6.4, -2.1, 2.1], [-6.0, -5.2, -1.1, 1.6],            // sofa + chaise/tables
+  [-8, -6.4, -2.1, 2.1], [-6.4, -5.95, -2.0, -1.0], [-5.45, -4.85, -1.1, 1.6],   // sofa, chaise, tables（桌子往外移，沙發前可以走）
   [6.95, 8, -0.4, 1.4],                                          // desk
   [5.1, 5.3, 3.4, 6], [5.1, 6.4, 3.3, 3.5],                       // fitting room wall + curtain
   [5.9, 7.4, 5.4, 6]                                             // clothes rack
