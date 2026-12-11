@@ -1701,7 +1701,7 @@ const kase = new THREE.Group(); kase.visible = false; scene.add(kase);
   // 燈：暖白色
   // 燈光：日落從百葉窗曬進來的橘黃光
   const sun2 = new THREE.DirectionalLight('#ffd2a8', 1.7);   // 從百葉窗進來的光，比之前收斂、少一點橘
-  sun2.position.set(9, 2.6, -2.4); sun2.target.position.set(-2, 0, -1); K.add(sun2); K.add(sun2.target);
+  sun2.position.set(1.5, 8, -2); sun2.target.position.set(-0.5, 0, -1); K.add(sun2); K.add(sun2.target);   // 從上方偏東照下來，不要直射西牆（不然西牆會變米色）
   K.add(new THREE.HemisphereLight('#dde2ea', '#2a2422', 0.6));
   const kl = new THREE.PointLight('#ff4a55', 2.2, 6, 1.6); kl.position.set(1.5, 2.4, -3.6); K.add(kl);   // CREAM 霓虹淡淡的紅
   const kl3 = new THREE.PointLight('#fff1e0', 3, 8, 1.5); kl3.position.set(-0.6, KH - 0.4, -2.4); K.add(kl3);   // 沙發上方
