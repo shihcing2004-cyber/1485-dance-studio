@@ -58,8 +58,8 @@ body.booth .tag,body.booth #shotFlip{display:none!important}
 #shot .sm{width:52px;height:52px;border-radius:50%;background:rgba(255,248,241,.92);color:var(--pinkd);font-size:15px;box-shadow:0 3px 0 rgba(0,0,0,.15)}
 #shotTip{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);background:rgba(40,44,54,.55);color:#fff;font-weight:700;font-size:14px;padding:6px 14px;border-radius:999px;display:none;z-index:6;pointer-events:none;white-space:nowrap}
 body.selfie #shotTip{display:block}
-#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:20;transition:opacity .35s}
-#flash.on{opacity:.9;transition:none}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:20;transition:opacity .5s ease-out}
+#flash.on{opacity:1;transition:none}
 #photo{position:fixed;inset:0;display:none;place-items:center;background:rgba(40,44,54,.55);padding:16px;z-index:21;overflow:auto}
 #photo .wcCard{padding:14px 16px 16px}
 #photo.on{display:grid}
@@ -1485,7 +1485,10 @@ const kase = new THREE.Group(); kase.visible = false; scene.add(kase);
       hand(g, cap, W / 2, W - 40 + (H - W + 40) / 2 - 6, 40, '#2a2a2a', -0.02); tape(g, W / 2, 26, (i - 1) * 0.12); }, [x, y, nz + 0.004 * i], 0, rz));
   // 拼貼旁邊的手繪小塗鴉
   photoPoster(2.4, 0.5, '', (g, W, H) => { hand(g, '★ K × S ★', W * 0.5, H * 0.5, 64, '#e0517a', -0.03); }, [-2.95, 1.35, nz + 0.02], 0, 0);
-  poster(0.7, 0.95, '#f2e3b3', (g, W, H) => { txt(g, 'CREAM', W / 2, H * 0.3, 46, '#c0392b'); txt(g, 'SODA', W / 2, H * 0.55, 46, '#2c3e50'); g.fillStyle = '#c0392b'; g.fillRect(30, H * 0.75, W - 60, 10); }, [3.3, 2.0, nz], 0, 0.04);
+  // 北牆：Cing 給的新照片（聚光燈那張）取代 CREAM SODA
+  photoPoster(0.74, 1.0, 'kase-ph7', (g, W, H, img) => { g.fillStyle = '#0b0b0d'; g.fillRect(0, 0, W, H); cover(g, img, 22, 22, W - 44, H - 110, 0.5, 0.35);
+    g.fillStyle = '#fff'; g.font = '900 46px "Arial Black",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText('SPOTLIGHT', 24, H - 44); g.fillStyle = '#ff3b4b'; g.fillRect(24, H - 30, 90, 7);
+    g.font = '700 18px sans-serif'; g.fillStyle = '#9a9aa2'; g.textAlign = 'right'; g.fillText('EXO-KASE', W - 24, H - 24); }, [3.3, 2.05, nz], 0, 0.03);
   poster(0.5, 0.65, '#ffffff', (g, W, H) => { g.strokeStyle = '#d33'; g.lineWidth = 10; g.strokeRect(16, 16, W - 32, H - 32); txt(g, 'EXIT?', W / 2, H / 2, 54, '#d33'); }, [4.2, 2.3, nz], 0, -0.06);
   // 西牆：飛鏢靶＋幾張海報
   const dart = canvasTex(256, 256, (g, w, h) => { const c = w / 2; for (let r = 6; r > 0; r--) { g.fillStyle = r % 2 ? '#1d1d1d' : '#f3ead2'; g.beginPath(); g.arc(c, c, r * 20, 0, 7); g.fill(); }
@@ -1519,11 +1522,36 @@ const kase = new THREE.Group(); kase.visible = false; scene.add(kase);
     bubble(g, 'GO', W * 0.68, H * 0.7, 230, '#ff7a29', '#1d1d24', 0.08); drips(g, W * 0.56, W * 0.8, H * 0.86, '#ff7a29', 4);
     g.strokeStyle = '#ff5fa2'; g.lineWidth = 9; g.beginPath(); g.moveTo(W * 0.18, H * 0.72); g.quadraticCurveTo(W * 0.3, H * 0.55, W * 0.46, H * 0.68); g.stroke(); g.beginPath(); g.moveTo(W * 0.46, H * 0.68); g.lineTo(W * 0.42, H * 0.6); g.moveTo(W * 0.46, H * 0.68); g.lineTo(W * 0.38, H * 0.7); g.stroke();
     for (const [x, y] of [[0.08, 0.2], [0.93, 0.55], [0.15, 0.9]]) hand(g, '★', W * x, H * y, 70, '#ffd84a'); }, [2.6, 1.9, sz - 0.01], Math.PI);
+  // 更多塗鴉（Cing：牆上多點塗鴉）
+  const crown = (g, x, y, s, c) => { g.save(); g.translate(x, y); g.strokeStyle = c; g.lineWidth = s * 0.09; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-s, s * 0.4); g.lineTo(-s, -s * 0.3); g.lineTo(-s * 0.5, s * 0.1); g.lineTo(0, -s * 0.5); g.lineTo(s * 0.5, s * 0.1); g.lineTo(s, -s * 0.3); g.lineTo(s, s * 0.4); g.closePath(); g.stroke(); g.restore(); };
+  // 北牆右上角：EXO 加皇冠
+  spray(1.3, 1.1, (g, W, H) => { crown(g, W * 0.5, H * 0.2, 90, '#ffd84a'); bubble(g, 'EXO', W * 0.5, H * 0.56, 230, '#b98cff', '#1d1d24', -0.05); drips(g, W * 0.25, W * 0.75, H * 0.74, '#b98cff', 5); }, [5.25, 2.15, nz + 0.012], 0);
+  // 南牆下排：一串小塗鴉（K♥S、WE ARE ONE、EXO-L、箭頭、星星）
+  [[-4.9, 0.55, -0.08, (g, W, H) => hand(g, 'K ♥ S', W / 2, H / 2, 230, '#ff5fa2', -0.08)],
+   [-3.3, 0.5, 0.03, (g, W, H) => { hand(g, 'WE ARE ONE', W / 2, H * 0.5, 150, '#59c3ff', 0.03); hand(g, '★', W * 0.93, H * 0.2, 110, '#ffd84a'); }],
+   [-1.6, 0.55, -0.04, (g, W, H) => bubble(g, 'EXO-L', W / 2, H / 2, 210, '#ffd84a', '#1d1d24', -0.04)],
+   [0.1, 0.5, 0.02, (g, W, H) => { hand(g, '사랑하자', W / 2, H / 2, 170, '#ff7a29', -0.05); hand(g, '♡', W * 0.08, H * 0.3, 110, '#ff5fa2'); }],
+   [1.6, 0.55, 0.06, (g, W, H) => { bubble(g, 'GO!', W * 0.4, H / 2, 220, '#7ee08a', '#1d1d24', 0.06); g.strokeStyle = '#fff'; g.lineWidth = 9; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(W * 0.72 + k * 26, H * 0.3); g.lineTo(W * 0.72 + k * 26, H * 0.7); g.stroke(); } g.beginPath(); g.moveTo(W * 0.7, H * 0.62); g.lineTo(W * 0.83, H * 0.38); g.stroke(); }]
+  ].forEach(([x, y, r, d]) => spray(1.4, 0.55, d, [x, y, sz - 0.012], Math.PI));
+  // 東牆（百葉窗跟門之間）：往門口的箭頭
+  spray(0.95, 1.2, (g, W, H) => { bubble(g, 'OUT', W * 0.5, H * 0.3, 190, '#ff5fa2', '#1d1d24', 0.06); g.strokeStyle = '#ffd84a'; g.lineWidth = 22; g.lineCap = 'round'; g.beginPath(); g.moveTo(W * 0.2, H * 0.68); g.lineTo(W * 0.78, H * 0.68); g.moveTo(W * 0.6, H * 0.55); g.lineTo(W * 0.8, H * 0.68); g.lineTo(W * 0.6, H * 0.81); g.stroke(); }, [KW / 2 - 0.02, 2.1, -0.45], -Math.PI / 2);
+  // 東牆北邊角落：直寫的 KAI / SEHUN 小簽名
+  spray(0.9, 1.9, (g, W, H) => { hand(g, 'KAI', W * 0.45, H * 0.2, 150, '#59c3ff', -0.1); hand(g, '&', W * 0.5, H * 0.42, 110, '#ffffff'); hand(g, 'SEHUN', W * 0.5, H * 0.62, 120, '#ff5fa2', 0.08); crown(g, W * 0.5, H * 0.84, 70, '#ffd84a'); }, [KW / 2 - 0.02, 1.7, -3.95], -Math.PI / 2);
+  // 西牆（飛鏢靶上方＋旁邊）：HIT ME 跟星星
+  spray(1.3, 0.6, (g, W, H) => { hand(g, 'HIT ME ↓', W * 0.45, H * 0.5, 150, '#ffd84a', -0.06); hand(g, '★', W * 0.9, H * 0.3, 90, '#ff5fa2'); }, [-KW / 2 + 0.02, 2.55, -2.6], Math.PI / 2);
   // 西牆：投影幕（點了播 Cing 給的影片）
   const pj = new THREE.Group(); pj.position.set(-KW / 2 + 0.05, 0, -0.25); pj.rotation.y = Math.PI / 2; K.add(pj);
-  const pjTex = canvasTex(640, 360, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#fdfaf3'); gr.addColorStop(1, '#ece6da'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    g.fillStyle = 'rgba(224,81,122,.9)'; g.beginPath(); g.arc(w / 2, h / 2 - 20, 54, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(w / 2 - 18, h / 2 - 50); g.lineTo(w / 2 + 30, h / 2 - 20); g.lineTo(w / 2 - 18, h / 2 + 10); g.fill();
-    g.fillStyle = '#3d3340'; g.font = '900 34px sans-serif'; g.textAlign = 'center'; g.fillText('點我播放', w / 2, h / 2 + 80); });
+  // 投影幕底圖：拍照時 YouTube 畫面拍不進去，所以幕上平常就畫影片封面（載不到就畫 EXO-KASE 風格靜態圖）
+  const pjPlay = (g, w, h) => { g.fillStyle = 'rgba(224,81,122,.88)'; g.beginPath(); g.arc(w / 2, h / 2, 40, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(w / 2 - 13, h / 2 - 22); g.lineTo(w / 2 + 22, h / 2); g.lineTo(w / 2 - 13, h / 2 + 22); g.fill(); };
+  const pjTex = canvasTex(640, 360, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#2b1420'); gr.addColorStop(0.55, '#8a2c48'); gr.addColorStop(1, '#f2a36b'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(255,255,255,${0.04 + (i % 3) * 0.02})`; g.fillRect(0, i * 40 + 8, w, 14); }
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#ff3b4b'; g.shadowBlur = 20; g.font = 'italic 900 92px "Arial Black",sans-serif'; g.fillStyle = '#fff3f0'; g.fillText('Cream', w / 2, h * 0.36); g.shadowBlur = 0;
+    g.font = '900 30px "Arial Black",sans-serif'; g.fillStyle = '#ffd5c8'; g.fillText('EXO-KASE', w / 2, h * 0.58); pjPlay(g, w, h * 1.55); });
+  { const vid = (playlistId(CFG.kaseVideo || '') || '|').split('|')[0], tryThumb = q => { const im = new Image(); im.crossOrigin = 'anonymous';
+      im.onload = () => { if (im.naturalWidth < 200) return q === 'maxresdefault' && tryThumb('hqdefault'); const g = pjTex.image.getContext('2d'), w = 640, h = 360, sc = Math.max(w / im.naturalWidth, h / im.naturalHeight);
+        g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.drawImage(im, (w - im.naturalWidth * sc) / 2, (h - im.naturalHeight * sc) / 2, im.naturalWidth * sc, im.naturalHeight * sc); pjPlay(g, w, h); pjTex.needsUpdate = true; };
+      im.onerror = () => q === 'maxresdefault' && tryThumb('hqdefault'); im.src = `https://i.ytimg.com/vi/${vid}/${q}.jpg`; };
+    if (vid) tryThumb('maxresdefault'); }
   eggPart(pj, 'cube', new THREE.MeshBasicMaterial({ map: pjTex }), [0, 1.75, 0.02], [2.6, 1.46, 0.01]);
   eggPart(pj, 'cyl', mat('#2a2a2e', 0.5), [0, 2.52, 0.05], [0.1, 2.8, 0.1], [0, 0, Math.PI / 2]);
   eggPart(pj, 'cube', mat('#2a2a2e', 0.5), [0, 0.99, 0.03], [2.6, 0.04, 0.04]);
@@ -1545,7 +1573,11 @@ const kase = new THREE.Group(); kase.visible = false; scene.add(kase);
   [['kase-oari', 3.7, -0.05], ['kase-nini', 4.5, 0.04]].forEach(([src, x, rz]) => { const h = 0.82, m = new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.05 }), pl = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m);
     pl.position.set(x, 1.12, -KD / 2 + 0.025); pl.rotation.z = rz; pl.scale.set(h * 0.7, h, 1); pl.visible = false; K.add(pl);
     drawLoad.load(`assets/${src}.png`, t => { t.colorSpace = THREE.SRGBColorSpace; m.map = t; m.needsUpdate = true; pl.scale.set(h * t.image.width / t.image.height, h, 1); pl.visible = true; }); });
-  illo((g, W, H) => { g.fillStyle = '#9bd3e0'; g.fillRect(20, 20, W - 40, H * 0.5); g.fillStyle = '#e8735a'; g.beginPath(); g.arc(W / 2, H * 0.48, 40, Math.PI, 0); g.fill(); g.fillStyle = '#3c6e71'; g.fillRect(20, H * 0.5, W - 40, H * 0.3); txt(g, 'SUNSET', W / 2, H * 0.88, 30, '#222'); }, [-KW / 2 + 0.03, 1.7, 2.0], Math.PI / 2);
+  // 西牆（磁磚角上方）：Cing 給的兩張新照片
+  photoPoster(0.74, 1.0, 'kase-ph9', (g, W, H, img) => { g.fillStyle = '#fbf9f4'; g.fillRect(0, 0, W, H); cover(g, img, 26, 26, W - 52, H - 130, 0.5, 0.4);
+    hand(g, 'pink sky ♡', W / 2, H - 62, 46, '#e0517a', -0.03); tape(g, W / 2, 14, 0.05); }, [-KW / 2 + 0.02, 1.95, 1.75], Math.PI / 2, -0.03);
+  photoPoster(1.1, 0.86, 'kase-ph8', (g, W, H, img) => { g.fillStyle = '#16090b'; g.fillRect(0, 0, W, H); g.strokeStyle = '#ff2a3d'; g.lineWidth = 10; g.shadowColor = '#ff2a3d'; g.shadowBlur = 16; g.strokeRect(14, 14, W - 28, H - 28); g.shadowBlur = 0;
+    cover(g, img, 30, 30, W - 60, H - 100, 0.5, 0.4); g.fillStyle = '#ff4b5a'; g.font = 'italic 900 40px "Arial Black",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText('CREAM · NIGHT', W / 2, H - 28); }, [-KW / 2 + 0.02, 2.0, 3.25], Math.PI / 2, 0.02);
   illo((g, W, H) => { g.strokeStyle = '#d33'; g.lineWidth = 6; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(W / 2, H / 2, 20 + i * 18, 0, 7); g.stroke(); } txt(g, 'K', W / 2, H / 2, 40, '#222'); }, [-4.6, 1.3, -KD / 2 + 0.03], 0, 0.45, 0.45);
   illo((g, W, H) => { g.fillStyle = '#f29cb8'; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(40 + (i % 3) * 88, 70 + Math.floor(i / 3) * 120, 30, 0, 7); g.fill(); } txt(g, 'cream ♥', W / 2, H - 30, 34, '#7a2a4a'); }, [4.8, 1.55, KD / 2 - 0.03], Math.PI);
   // 小盆栽、懶骨頭、串燈
@@ -2027,7 +2059,7 @@ function boothPick(id) { selfie.booth = false; selfie.filter = id === 'normal' ?
 $('shotGrid').onclick = () => { selfie.booth = true; selfie.filter = ''; document.body.classList.add('booth'); $('shotGrid').style.display = 'none'; $('shotTip').textContent = '點一格選濾鏡，或直接按快門拍九宮格'; };
 $('shotX').onclick = selfieClose;
 $('shotFlip').onclick = () => { selfie.flip = !selfie.flip; selfie.yaw = 0; $('shotFlip').textContent = selfie.flip ? '正面' : '背面'; };
-$('shutter').onclick = () => { $('flash').classList.add('on'); requestAnimationFrame(() => $('flash').classList.remove('on')); selfie.snap = true; };
+$('shutter').onclick = () => { const f = $('flash'); f.classList.add('on'); clearTimeout(f._t); f._t = setTimeout(() => f.classList.remove('on'), 220); selfie.snap = true; };   // 閃光燈：全白停一下再慢慢淡掉
 // 拍照時在畫面上拖曳 → 繞著 Doll 轉
 let selfDrag = null; const selfPts = new Map(); let pinch0 = 0, dist0 = 2.3;
 canvas.addEventListener('pointerdown', e => { if (!selfie.on) return; selfPts.set(e.pointerId, [e.clientX, e.clientY]); selfDrag = selfPts.size === 1 ? { x: e.clientX, id: e.pointerId } : null;
