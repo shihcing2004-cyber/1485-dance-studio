@@ -568,6 +568,19 @@ function animate(a, dt, moving, sitting) {
 
 // ---------- outfits (from the photos: clothes only) ----------
 const fuzz = (base, dots) => canvasTex(128, 128, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < 700; i++) { g.fillStyle = dots[i % dots.length]; g.globalAlpha = 0.35; g.fillRect(Math.random() * w, Math.random() * h, 2, 3); } g.globalAlpha = 1; }, [3, 3]);
+function milTex(g, w, h, base, panel, metal) {
+  const c = w * 0.75;
+  g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < 1400; i++) { g.fillStyle = base === '#141417' ? 'rgba(255,255,255,.05)' : 'rgba(150,155,165,.18)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+  if (panel !== base) { g.fillStyle = panel; g.fillRect(c - 8, 0, 92, h * 0.92); g.strokeStyle = metal; g.lineWidth = 4; g.strokeRect(c - 8, -4, 92, h * 0.92 + 4); }
+  g.fillStyle = '#0b0b0d'; g.beginPath(); g.moveTo(c - 34, 0); g.lineTo(c + 34, 0); g.lineTo(c + 10, h * 0.92); g.lineTo(c - 10, h * 0.92); g.closePath(); g.fill();   // 裡面的黑襯衫
+  g.strokeStyle = metal; g.lineWidth = 5; for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(c + sx * 36, 0); g.lineTo(c + sx * 12, h * 0.92); g.stroke(); }   // 前襟滾邊
+  g.beginPath(); g.moveTo(0, h * 0.92); g.lineTo(w, h * 0.92); g.stroke();
+  const stud = (x, y, r) => { const gr = g.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.5, metal); gr.addColorStop(1, '#6d7078'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  for (let y = h * 0.16; y < h * 0.86; y += h * 0.11) for (const dx of [-52, -66, 52, 66]) stud(c + dx * (1 - y / h * 0.25), y, 5.5);   // 雙排鉚釘
+  g.strokeStyle = metal; g.lineWidth = 2.5; for (const [x0, y0, x1, y1, cy] of [[c - 118, h * 0.1, c - 20, h * 0.42, h * 0.48], [c + 120, h * 0.12, c + 30, h * 0.5, h * 0.56], [c - 120, h * 0.3, c + 4, h * 0.68, h * 0.75]]) {   // 鍊條
+    for (let t = 0; t <= 1; t += 0.045) { const x = (1 - t) * (1 - t) * x0 + 2 * t * (1 - t) * ((x0 + x1) / 2) + t * t * x1, y = (1 - t) * (1 - t) * y0 + 2 * t * (1 - t) * cy + t * t * y1; g.beginPath(); g.ellipse(x, y, 5, 3, t * 3, 0, 7); g.stroke(); } }
+  for (let x = 20; x < w; x += 46) for (let y = h * 0.2; y < h * 0.85; y += h * 0.22) if (Math.abs(x - c) > 130) stud(x + (y % 2) * 20, y, 3.5);   // 背後和側邊的小鉚釘
+}
 const TEX = {
   pin: canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#15161a'; g.fillRect(0, 0, w, h); g.fillStyle = '#e8e8ee'; for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 2, h); }),
   rugby: canvasTex(64, 256, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#f4f3ef' : '#1d2850'; g.fillRect(0, i * h / 8, w, h / 8); } }),
@@ -577,6 +590,20 @@ const TEX = {
   fzBlue: fuzz('#a9cdea', ['#ffffff', '#7fb2dc']), fzWhite: fuzz('#f6f5f2', ['#ffffff', '#dcdad4']),
   fzBear: fuzz('#c79a72', ['#e2bf98', '#a87a53']), fzBlack: fuzz('#202024', ['#3a3a40', '#000000']),
   fzRed: fuzz('#d22f3c', ['#f0525e', '#a51d2a']), fzSnow: fuzz('#fbfaf7', ['#ffffff', '#e6e2da']),
+  // 軍裝舞台夾克（照 Cing 的照片：鉚釘、鍊條、滾邊）＋棒球衣
+  milB: canvasTex(512, 256, (g, w, h) => milTex(g, w, h, '#141417', '#141417', '#d9dce2')),
+  milW: canvasTex(512, 256, (g, w, h) => milTex(g, w, h, '#e8eaee', '#141417', '#c9ccd3')),
+  milBs: canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#141417'; g.fillRect(0, 0, w, h); g.fillStyle = '#cfd2d8'; for (let y = 10; y < h; y += 22) { g.beginPath(); g.arc(w * 0.25, y, 3, 0, 7); g.fill(); } }),
+  milWs: canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#e8eaee'; g.fillRect(0, 0, w, h); for (let i = 0; i < 300; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#b9bdc6'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } }),
+  denim: canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#3d4048'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { g.fillStyle = ['#5b5f6a', '#2a2c31', '#777b85'][i % 3]; g.fillRect(Math.random() * w, Math.random() * h, 1, 3); }
+    g.strokeStyle = 'rgba(220,222,228,.55)'; g.lineWidth = 2; for (let i = 0; i < 10; i++) { const y = Math.random() * h, x = Math.random() * w; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 18 + Math.random() * 14, y + (Math.random() - 0.5) * 4); g.stroke(); } }, [2, 2]),
+  jersey: canvasTex(1024, 512, (g, w, h) => { const c = w * 0.75, b = w * 0.25; g.fillStyle = '#141417'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#ffffff'; g.lineWidth = 12; g.beginPath(); g.moveTo(c - 70, 0); g.lineTo(c - 8, h * 0.2); g.lineTo(c - 8, h); g.moveTo(c + 70, 0); g.lineTo(c + 8, h * 0.2); g.lineTo(c + 8, h); g.stroke();
+    g.beginPath(); g.moveTo(b - 80, 8); g.quadraticCurveTo(b, 30, b + 80, 8); g.stroke(); g.fillStyle = '#2a2a2e'; for (let y = h * 0.3; y < h * 0.95; y += h * 0.13) { g.beginPath(); g.arc(c, y, 7, 0, 7); g.fill(); }
+    const out = (s, x, y, size, font, rot = 0) => { g.save(); g.translate(x, y); g.rotate(rot); g.font = `${font} ${size}px ${font.includes('italic') ? '"Brush Script MT","Snell Roundhand","Marker Felt",cursive' : '"Arial Black",sans-serif'}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+      g.lineWidth = size * 0.16; g.strokeStyle = '#ffffff'; g.strokeText(s, 0, 0); g.lineWidth = size * 0.07; g.strokeStyle = '#141417'; g.strokeText(s, 0, 0); g.fillStyle = '#141417'; g.fillText(s, 0, 0); g.restore(); };
+    out('Exhorizon', c, h * 0.4, 78, 'italic 700', -0.08);
+    out('SUHO', b, h * 0.22, 54, 'italic 900'); out('01', b, h * 0.5, 170, 'italic 900'); }),
   // 都子公主裝：前胸那塊亮面皮革（只有這塊不透明，疊在黑 T 外面）
   yoke: canvasTex(512, 256, (g, w, h) => { const c = w * 0.75, gr = g.createLinearGradient(c - 110, 0, c + 110, 0); gr.addColorStop(0, '#060607'); gr.addColorStop(0.35, '#3a3a40'); gr.addColorStop(0.5, '#141416'); gr.addColorStop(0.7, '#2c2c31'); gr.addColorStop(1, '#060607');
     g.fillStyle = gr; g.beginPath(); g.moveTo(c - 150, 0); g.lineTo(c + 150, 0); g.lineTo(c + 150, h * 0.2); g.bezierCurveTo(c + 110, h * 0.42, c + 30, h * 0.36, c, h * 0.5); g.bezierCurveTo(c - 30, h * 0.36, c - 110, h * 0.42, c - 150, h * 0.2); g.closePath(); g.fill();
@@ -627,9 +654,9 @@ const HATS = [
 ];
 const TOPS = [
   { name: '不穿', sw: '#ffffff' },
-  { name: '黑色舞台夾克', cat: 'coat', sw: '#121216', m: () => texM(TEX.stageB, 0.5), inner: '#f5f5f2', trim: '#d4d7de' },
-  { name: '白色舞台夾克', cat: 'coat', sw: '#eceef2', m: () => texM(TEX.stageW, 0.5), inner: '#1a1a1e', trim: '#9aa0ab' },
-  { name: '條紋棒球衣', cat: 'top', sw: '#15161a', m: () => texM(TEX.pin, 0.8), inner: '#ffffff', trim: '#ffffff' },
+  { name: '黑色軍裝舞台夾克', cat: 'set', sw: '#121216', m: () => texM(TEX.milB, 0.55), sm: () => texM(TEX.milBs, 0.55), mil: { pad: '#1a1a1e', fringe: '#dfe2e8', cuff: null }, pants: () => texM(TEX.denim, 0.9) },
+  { name: '白色軍裝舞台夾克', cat: 'set', sw: '#eceef2', m: () => texM(TEX.milW, 0.45), sm: () => texM(TEX.milWs, 0.45), mil: { pad: '#c9ccd3', fringe: '#f4f5f8', cuff: '#f2f3f6' }, pants: () => texM(TEX.denim, 0.9) },
+  { name: '黑色棒球衣', cat: 'top', sw: '#15161a', m: () => texM(TEX.jersey, 0.6), sm: () => mat('#141417', 0.6), cuffW: '#ffffff' },
   { name: '條紋橄欖球衫', cat: 'top', sw: '#1d2850', m: () => texM(TEX.rugby, 0.9), collar: true },
   { name: '紫色帽T', cat: 'set', sw: '#c3b9ec', m: () => texM(TEX.hoodie, 0.95), hood: '#c3b9ec', pants: '#c3b9ec' },
   { name: '都子公主裝（鵝王特製）', cat: 'set', sw: '#111114', m: () => mat('#17171a', 0.95), puff: true, yoke: true, pants: '#131316' },
@@ -694,7 +721,7 @@ function applyOutfit(doll, hat, top, cape = 0, acc = 0) {
     for (const g of [doll.armL, doll.armR]) {
       const arm = g.children[0]; if (!arm) continue;
       if (T.puff) { puffSleeve(g, arm, m, doll); continue; }
-      const sl = new THREE.Mesh(G.sphere, m); sl.position.copy(arm.position); sl.quaternion.copy(arm.quaternion);
+      const sl = new THREE.Mesh(G.sphere, T.sm ? T.sm() : m); sl.position.copy(arm.position); sl.quaternion.copy(arm.quaternion);
       sl.scale.copy(arm.scale).multiplyScalar(1.14); sl.castShadow = true; g.add(sl); doll.sleeves.push(sl);
     }
     const front = new THREE.Vector3(bc.x, bc.y + bs.y * 0.18, bc.z - bs.z * 0.5);   // doll faces -z inside its turn group
@@ -727,6 +754,20 @@ function applyOutfit(doll, hat, top, cape = 0, acc = 0) {
       add('cube', mat('#d4d6dc', 0.3, 0.7), new THREE.Vector3(bc.x, neckY + 0.02, bc.z - bs.z * 0.38), new THREE.Vector3(0.012, 0.11, 0.012)); }
     if (T.fluff) { if (bird) puffRing(add, m, new THREE.Vector3(bc.x, neckY, bc.z), bs.x * 0.47, bs.z * 0.47, 16, 0.1, 0.25, Math.PI - 0.25); else puffRing(add, m, new THREE.Vector3(bc.x, neckY, bc.z), bs.x * 0.44, bs.z * 0.44, 22, 0.09, Math.PI * 0.62, Math.PI * 2.38);
       for (const g of [doll.armL, doll.armR]) { const arm = g.children[0]; if (!arm) continue; const cuff = new THREE.Mesh(G.sphere, m); cuff.quaternion.copy(arm.quaternion); cuff.position.copy(new THREE.Vector3(0, -arm.scale.y * 0.32, 0).applyQuaternion(arm.quaternion).add(arm.position)); cuff.scale.set(arm.scale.x * 1.35, arm.scale.y * 0.35, arm.scale.z * 1.35); g.add(cuff); doll.sleeves.push(cuff); } }
+    if (T.mil) {   // 流蘇肩章＋胸針（＋白款的亮片袖口）
+      const metal = mat(T.mil.fringe, 0.25, 0.85), pad = mat(T.mil.pad, 0.35, 0.6);
+      for (const g of [doll.armL, doll.armR]) { const arm = g.children[0]; if (!arm) continue; const k = bird ? 1.2 : 1;
+        const top = new THREE.Vector3(0, arm.scale.y * 0.32, 0).applyQuaternion(arm.quaternion).add(arm.position), r = Math.max(arm.scale.x, arm.scale.z) * k;
+        const ep = new THREE.Mesh(G.sphere, pad); ep.position.copy(top); ep.scale.set(r * 1.25, 0.05, r * 1.25); g.add(ep); doll.sleeves.push(ep);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.06, 6, 24), metal); rim.position.copy(top); rim.rotation.x = Math.PI / 2; rim.scale.setScalar(r * 1.2); g.add(rim); doll.sleeves.push(rim);
+        for (let i = 0; i < 11; i++) { const a = Math.PI * (0.05 + i * 0.09) * (g === doll.armL ? -1 : 1) + (g === doll.armL ? Math.PI : 0); const fr = new THREE.Mesh(G.cyl, metal);
+          fr.position.set(top.x + Math.cos(a) * r * 0.6, top.y - 0.07, top.z + Math.sin(a) * r * 0.6); fr.scale.set(0.008, 0.14, 0.008); g.add(fr); doll.sleeves.push(fr); }
+        if (T.mil.cuff) { const cuff = new THREE.Mesh(G.sphere, new THREE.MeshStandardMaterial({ map: TEX.milWs, roughness: 0.3, metalness: 0.5 })); cuff.quaternion.copy(arm.quaternion); cuff.position.copy(new THREE.Vector3(0, -arm.scale.y * 0.3, 0).applyQuaternion(arm.quaternion).add(arm.position)); cuff.scale.set(arm.scale.x * 1.3, arm.scale.y * 0.4, arm.scale.z * 1.3); g.add(cuff); doll.sleeves.push(cuff); } }
+      const by = bird ? bc.y + bs.y * 0.12 : bc.y + bs.y * 0.25, bx = bc.x + bs.x * 0.2, bz = bc.z - bs.z * (bird ? 0.5 : 0.47);
+      for (const [dx, dy, r] of [[0, 0, 0.035], [0.035, -0.025, 0.025], [-0.03, -0.03, 0.022], [0.01, -0.06, 0.018]]) add('sphere', metal, new THREE.Vector3(bx + dx, by + dy, bz), new THREE.Vector3(r, r, r * 0.6));
+      for (let i = 0; i < 3; i++) add('cyl', metal, new THREE.Vector3(bx - 0.02 + i * 0.02, by - 0.09, bz), new THREE.Vector3(0.006, 0.08, 0.006));
+    }
+    if (T.cuffW) for (const g of [doll.armL, doll.armR]) { const arm = g.children[0]; if (!arm) continue; const cuff = new THREE.Mesh(G.sphere, mat(T.cuffW, 0.6)); cuff.quaternion.copy(arm.quaternion); cuff.position.copy(new THREE.Vector3(0, -arm.scale.y * 0.05, 0).applyQuaternion(arm.quaternion).add(arm.position)); cuff.scale.set(arm.scale.x * 1.17, 0.025, arm.scale.z * 1.17); g.add(cuff); doll.sleeves.push(cuff); }
     if (T.school && !bird) { const wc = mat('#ffffff', 0.7);   // 白襯衫領尖
       for (const sx of [-1, 1]) add('sphere', wc, new THREE.Vector3(bc.x + sx * bs.x * 0.1, neckY - bs.y * 0.05, bc.z - bs.z * 0.47), new THREE.Vector3(0.09, 0.05, 0.02), 0, sx * 0.6); }
     if (T.pants && SPEC.dolls[doll.idx].id !== 'bird') for (const g of [doll.footL, doll.footR]) {   // 鵝王腳是扁扁的蹼，就不穿褲管
@@ -1013,9 +1054,10 @@ function makePlayer() {
   if (!MUSIC || !window.YT || !YT.Player) return;
   ytP = new YT.Player('mpPlayer', { width: 220, height: 124, ...musicVars(), events: {
     onReady: () => { ytReady = true; if (wantMusic) playMusic(); },
-    onStateChange: e => { if (e.data === 1) { $('mp').classList.remove('ask'); clearTimeout(askT); if (!wantMusic) ytP.pauseVideo(); }
+    onStateChange: e => { if (e.data === 1) { $('mp').classList.remove('ask'); clearTimeout(askT); if (!wantMusic || pjHold || mvHold) ytP.pauseVideo(); }
       if (e.data === 0 && wantMusic) { if (drumOn) { drumOn = false; switchMusic(SCENES[me.scene].music()); } else ytP.playVideo(); } },   // 播完就再來（單曲循環／歌單結束時）
-    onError: () => { if (!musicFell && MUSIC.split('|')[0]) { musicFell = true; ytReady = false; try { ytP.destroy(); } catch (e) {} $('mpFrame').replaceChildren(Object.assign(document.createElement('div'), { id: 'mpPlayer' })); makePlayer(); } }
+    onError: () => { if (curMusic && curMusic !== MUSIC) { curMusic = MUSIC; const [v, l] = MUSIC.split('|'); try { if (l) ytP.loadPlaylist({ list: l, listType: 'playlist' }); else ytP.loadVideoById(v); } catch (e) {} return; }   // 場景的歌放不了 → 換回練習室的歌
+      if (!musicFell && MUSIC.split('|')[0]) { musicFell = true; ytReady = false; try { ytP.destroy(); } catch (e) {} $('mpFrame').replaceChildren(Object.assign(document.createElement('div'), { id: 'mpPlayer' })); makePlayer(); } }
   } });
 }
 if (MUSIC) {
@@ -1023,7 +1065,7 @@ if (MUSIC) {
   const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.append(s);
 }
 function playMusic() {
-  if (!ytP || !ytReady) return;
+  if (!ytP || !ytReady || pjHold || mvHold) return;   // 投影幕／影片在播時先不放背景音樂
   try { ytP.unMute(); ytP.setVolume(100); if (ytP.getPlayerState() !== 1) ytP.playVideo(); } catch (e) {}
   clearTimeout(askT);
   askT = setTimeout(() => { if (wantMusic && me.entered && ytP && ytP.getPlayerState && ytP.getPlayerState() !== 1) $('mp').classList.add('ask'); }, 1800);
@@ -1034,10 +1076,11 @@ function switchMusic(url) {
   const id = playlistId(url || '') || MUSIC; if (!id || id === curMusic) return; curMusic = id;
   if (!ytP || !ytReady) return; const [v, l] = id.split('|');
   try { if (l) ytP.loadPlaylist({ list: l, listType: 'playlist' }); else ytP.loadVideoById(v); ytP.unMute(); } catch (e) {}
+  if (wantMusic) setTimeout(playMusic, 500);   // iPhone：沒自己播起來就再推一次，還不行就跳出「點一下開始音樂」
 }
 function stopMusic() { wantMusic = false; clearTimeout(askT); $('mp').classList.remove('ask'); try { if (ytP && ytReady) ytP.stopVideo(); } catch (e) {} }
 // 在練習室裡任何一次點擊，如果歌還沒在播，就再試一次（iPhone 的保險）
-addEventListener('pointerdown', () => { if (wantMusic && me.entered && ytP && ytReady && ytP.getPlayerState() !== 1) playMusic(); }, true);
+addEventListener('pointerdown', () => { if (wantMusic && !pjHold && !mvHold && me.entered && ytP && ytReady && ytP.getPlayerState() !== 1) playMusic(); }, true);
 const lookEnd = e => { if (e.pointerId === look.id) look.id = null; };
 canvas.addEventListener('pointerup', lookEnd); canvas.addEventListener('pointercancel', lookEnd);
 canvas.addEventListener('wheel', e => { camDist = Math.min(9, Math.max(2.2, camDist * (1 + Math.sign(e.deltaY) * 0.1))); }, { passive: true });
@@ -1233,7 +1276,7 @@ function eggTap(kind) {
   else if (kind.startsWith('pw:')) powerTap(kind.slice(3));
   else if (kind === 'mic') micTap();
   else if (kind === 'tv') boothOpen();
-  else if (kind === 'proj') { const id = (playlistId(CFG.kaseVideo || '') || '|').split('|')[0]; if (!id) return; mvHold = false; try { if (ytP && ytReady && ytP.getPlayerState() === 1) { ytP.pauseVideo(); mvHold = true; } } catch (e) {}   // 備用：牆上播放器沒出來時，點投影幕就跳出影片
+  else if (kind === 'proj') { const id = (playlistId(CFG.kaseVideo || '') || '|').split('|')[0]; if (!id) return; mvHold = wantMusic; clearTimeout(askT); $('mp').classList.remove('ask'); try { if (ytP && ytReady) ytP.pauseVideo(); } catch (e) {}   // 備用：牆上播放器沒出來時，點投影幕就跳出影片
     $('mvFrame').replaceChildren(ytEmbed('https://www.youtube.com/embed/' + id + '?autoplay=1&playsinline=1&rel=0')); $('mv').classList.add('on'); }
   else if (kind === 'suho') { moneyRain(); showHint('💰 隊長請客！', 2600); }
 }
@@ -1425,8 +1468,8 @@ const kase = new THREE.Group(); kase.visible = false; scene.add(kase);
   const tape = (g, x, y, a, c = 'rgba(246,226,150,.85)') => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.fillRect(-46, -14, 92, 28); g.restore(); };
   const hand = (g, s, x, y, size, c, rot = 0) => { g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = c; g.font = `700 ${size}px "Marker Felt","Comic Sans MS","Chalkboard SE",cursive`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 0, 0); g.restore(); };
   // 北牆：拍立得拼貼（取代原本的小貼紙）
-  [['kase-ph1', 'KASE party ♥', -3.75, 2.25, 0.09, 0.5], ['kase-ph3', 'fries time 🍟', -2.95, 2.0, -0.06, 0.35], ['kase-ph2', 'Waking Up The City', -2.15, 2.3, 0.05, 0.5]].forEach(([src, cap, x, y, rz, fx], i) =>
-    photoPoster(0.72, 0.84, src, (g, W, H, img) => { g.fillStyle = '#fbf9f4'; g.fillRect(14, 14, W - 28, H - 28); g.shadowColor = 'rgba(0,0,0,.25)'; cover(g, img, 40, 40, W - 80, W - 80, fx, 0.35);
+  [['kase-ph4', 'late night ♥', -3.75, 2.25, 0.09, 0.55], ['kase-ph5', 'K', -2.95, 2.0, -0.06, 0.5], ['kase-ph6', 'S', -2.15, 2.3, 0.05, 0.5]].forEach(([src, cap, x, y, rz, fx], i) =>
+    photoPoster(0.72, 0.84, src, (g, W, H, img) => { g.fillStyle = '#fbf9f4'; g.fillRect(14, 14, W - 28, H - 28); g.shadowColor = 'rgba(0,0,0,.25)'; cover(g, img, 40, 40, W - 80, W - 80, fx, img && img.naturalHeight > img.naturalWidth ? 0.15 : 0.35);
       hand(g, cap, W / 2, W - 40 + (H - W + 40) / 2 - 6, 40, '#2a2a2a', -0.02); tape(g, W / 2, 26, (i - 1) * 0.12); }, [x, y, nz + 0.004 * i], 0, rz));
   // 拼貼旁邊的手繪小塗鴉
   photoPoster(2.4, 0.5, '', (g, W, H) => { hand(g, '★ K × S ★', W * 0.5, H * 0.5, 64, '#e0517a', -0.03); }, [-2.95, 1.35, nz + 0.02], 0, 0);
@@ -1457,7 +1500,7 @@ const kase = new THREE.Group(); kase.visible = false; scene.add(kase);
     [KW / 2 - 0.02, 2.35, 3.0], -Math.PI / 2);
   // 東牆（百葉窗旁）：K 跟 S
   spray(1.4, 1.0, (g, W, H) => { bubble(g, 'K', W * 0.3, H * 0.45, 380, '#59c3ff', '#14213d', -0.12); bubble(g, 'S', W * 0.72, H * 0.52, 380, '#ffd84a', '#14213d', 0.1); drips(g, W * 0.15, W * 0.85, H * 0.78, '#59c3ff', 5); },
-    [KW / 2 - 0.02, 1.25, -3.75], -Math.PI / 2);
+    [-4.85, 2.05, KD / 2 - 0.02], Math.PI);
   // 南牆右邊：Waking Up The City ＋ GO
   spray(3.2, 1.6, (g, W, H) => { g.save(); g.translate(W * 0.5, H * 0.3); g.rotate(-0.07); g.font = 'italic 700 120px "Marker Felt","Brush Script MT","Comic Sans MS",cursive'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.lineWidth = 14; g.strokeStyle = '#1d1d24'; g.strokeText('Waking Up The City', 0, 0); g.fillStyle = '#ffffff'; g.fillText('Waking Up The City', 0, 0); g.restore();
@@ -1485,7 +1528,10 @@ const kase = new THREE.Group(); kase.visible = false; scene.add(kase);
   roundRug.rotation.x = -Math.PI / 2; roundRug.position.set(-3.6, 0.007, 1.2); K.add(roundRug);
   // 牆上的插畫（手繪風）
   const illo = (draw, pos, ry, w = 0.6, h = 0.75) => { K.add(mesh('cube', mat('#2b2420', 0.6), [pos[0] - Math.sin(ry) * 0.012, pos[1], pos[2] - Math.cos(ry) * 0.012], ry === 0 || ry === Math.PI ? [w + 0.06, h + 0.06, 0.02] : [0.02, h + 0.06, w + 0.06], 0, false)); poster(w, h, '#fbf6ea', draw, pos, ry, 0); };
-  illo((g, W, H) => { g.strokeStyle = '#222'; g.lineWidth = 5; g.fillStyle = '#f6d34a'; g.beginPath(); g.arc(W / 2, H / 2, 70, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.arc(W / 2 - 24, H / 2 - 14, 7, 0, 7); g.arc(W / 2 + 24, H / 2 - 14, 7, 0, 7); g.fillStyle = '#222'; g.fill(); g.beginPath(); g.arc(W / 2, H / 2 + 10, 34, 0.2, Math.PI - 0.2); g.stroke(); }, [3.9, 1.5, -KD / 2 + 0.03], 0);
+  // 世勳畫的오아리、鍾仁畫的니니베어（Cing 給的圖），裱框掛在 CREAM SODA 旁邊
+  [['kase-oari', 3.72, -0.04], ['kase-nini', 4.5, 0.03]].forEach(([src, x, rz]) => { const w = 0.62, h = 0.76, y = 1.12, z = -KD / 2 + 0.03;
+    const fr = mesh('cube', mat('#f4efe4', 0.7), [x, y, z - 0.012], [w + 0.1, h + 0.1, 0.025], 0, false); fr.rotation.z = rz; K.add(fr);
+    photoPoster(w, h, src, (g, W, H, img) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H); if (img) cover(g, img, 14, 14, W - 28, H - 28, 0.5, 0.5); }, [x, y, z + 0.002], 0, rz); });
   illo((g, W, H) => { g.fillStyle = '#9bd3e0'; g.fillRect(20, 20, W - 40, H * 0.5); g.fillStyle = '#e8735a'; g.beginPath(); g.arc(W / 2, H * 0.48, 40, Math.PI, 0); g.fill(); g.fillStyle = '#3c6e71'; g.fillRect(20, H * 0.5, W - 40, H * 0.3); txt(g, 'SUNSET', W / 2, H * 0.88, 30, '#222'); }, [-KW / 2 + 0.03, 1.7, 2.0], Math.PI / 2);
   illo((g, W, H) => { g.strokeStyle = '#d33'; g.lineWidth = 6; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(W / 2, H / 2, 20 + i * 18, 0, 7); g.stroke(); } txt(g, 'K', W / 2, H / 2, 40, '#222'); }, [-4.6, 1.3, -KD / 2 + 0.03], 0, 0.45, 0.45);
   illo((g, W, H) => { g.fillStyle = '#f29cb8'; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(40 + (i % 3) * 88, 70 + Math.floor(i / 3) * 120, 30, 0, 7); g.fill(); } txt(g, 'cream ♥', W / 2, H - 30, 34, '#7a2a4a'); }, [4.8, 1.55, KD / 2 - 0.03], Math.PI);
@@ -1632,7 +1678,7 @@ function pjEnsure() {
   const el = document.createElement('div'); el.className = 'pjv'; const holder = document.createElement('div'); holder.id = 'pjPlayer'; el.append(holder);
   pjObj = new CSS3DObject(el); pjObj.scale.setScalar(2.6 / 1040); cssScene.add(pjObj);
   const mk = () => { pjP = new YT.Player(holder, { width: 1040, height: 584, videoId: id, playerVars: { playsinline: 1, rel: 0, modestbranding: 1 }, events: {
-    onStateChange: e => { if (e.data === 1) { try { if (ytP && ytReady && ytP.getPlayerState() === 1) { ytP.pauseVideo(); pjHold = true; } } catch (x) {} }
+    onStateChange: e => { if (e.data === 1) { if (wantMusic) { pjHold = true; clearTimeout(askT); $('mp').classList.remove('ask'); try { if (ytP && ytReady) ytP.pauseVideo(); } catch (x) {} } }
       else if ((e.data === 2 || e.data === 0) && pjHold) { pjHold = false; playMusic(); } } } }); };
   css3d.render(cssScene, camera);   // 先把元素放進畫面，再建播放器
   if (window.YT && YT.Player) mk(); else holder.replaceWith(ytEmbed('https://www.youtube.com/embed/' + id + '?playsinline=1&rel=0'));
