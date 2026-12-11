@@ -27,7 +27,7 @@ window.L1485_CONFIG = {
   dotPlaylist: "https://youtu.be/186lRcEXoHM",
 
   // 3-1) 搭保母車到 MAMA 黑袍場景時換的歌（貼 YouTube 連結；留空就繼續放上面那首）
-  mamaMusic: "",
+  mamaMusic: "https://youtu.be/KH6ZwnqZ7Wo",
 
   // 4) 電腦螢幕播放的 MV（YouTube 影片 ID）：EXO 'I'm Home'
   mvVideoId: "7hTbNeHqGD8",
