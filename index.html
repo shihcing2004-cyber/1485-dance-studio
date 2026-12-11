@@ -1067,7 +1067,7 @@ function eggClickable(group, key) { group.traverse(o => { if (o.isMesh) { o.user
   eggClickable(mc, 'mic');
 
   // 4) Kai 家的狗狗（偶爾從角落跑過去）
-  const dogC = [['#7a4a2b', '#5e3820'], ['#f1e9dc', '#d9cdb9'], ['#a0683f', '#7f4f2e'], ['#3a2a22', '#271b15'], ['#fbfaf7', '#ece6dc'], ['#c9a27a', '#a8825c']];   // 前三隻 Kai 家，第四隻燦烈家的 Toben，第五隻世勳家的 Vivi（白色蓬蓬比熊），第六隻燦烈家的札特（顏色先猜）
+  const dogC = [['#7a4a2b', '#5e3820'], ['#f1e9dc', '#d9cdb9'], ['#a0683f', '#7f4f2e'], ['#5b5c62', '#4b4c52'], ['#fbfaf7', '#ece6dc'], ['#fbf8f2', '#d9c0a0']];   // 前三隻 Kai 家，第四隻燦烈家的 Toben（多芬，深灰捲毛），第五隻世勳家的 Vivi（白色蓬蓬比熊），第六隻燦烈家的札特（白底、米色耳朵和眼周）
   EGG.dogs = dogC.map(([c1, c2], i) => {
     const d = new THREE.Group(), fur = mat(c1, 1), fur2 = mat(c2, 1);
     eggPart(d, 'sphere', fur, [0, 0.2, 0], [0.26, 0.2, 0.36]);
@@ -1075,8 +1075,10 @@ function eggClickable(group, key) { group.traverse(o => { if (o.isMesh) { o.user
     if (i === 4) eggPart(d, 'sphere', fur, [0, 0.38, 0.2], [0.32, 0.3, 0.3]);   // Vivi：圓滾滾的蓬鬆大頭
     const hd = eggPart(d, 'sphere', fur, [0, 0.36, 0.2], [0.22, 0.22, 0.22]);
     eggPart(d, 'sphere', fur, [0, 0.47, 0.2], [0.15, 0.1, 0.15]);
-    for (const sx of [-1, 1]) eggPart(d, 'sphere', fur2, [sx * 0.11, 0.32, 0.18], [0.08, 0.17, 0.1]);   // 垂耳
-    eggPart(d, 'sphere', fur2, [0, 0.33, 0.31], [0.1, 0.08, 0.1]);
+    for (const sx of [-1, 1]) eggPart(d, 'sphere', fur2, [sx * 0.11, 0.32, 0.18], i === 5 ? [0.1, 0.2, 0.12] : [0.08, 0.17, 0.1]);   // 垂耳
+    eggPart(d, 'sphere', i === 5 ? fur : fur2, [0, 0.33, 0.31], [0.1, 0.08, 0.1]);
+    if (i === 5) for (const sx of [-1, 1]) eggPart(d, 'sphere', fur2, [sx * 0.055, 0.395, 0.27], [0.09, 0.08, 0.07]);   // 札特的米色眼周
+    if (i === 3 || i === 5) { eggPart(d, 'cyl', mat('#6fd0b5', 0.6), [0, 0.28, 0.17], [0.19, 0.035, 0.19], [0.5, 0, 0]); eggPart(d, 'sphere', mat('#e0465a', 0.5), [0, 0.24, 0.27], [0.04, 0.04, 0.03]); }   // 薄荷綠項圈＋紅色愛心
     eggPart(d, 'sphere', mat('#1a1414', 0.3), [0, 0.34, 0.36], [0.04, 0.03, 0.03]);
     for (const sx of [-1, 1]) eggPart(d, 'sphere', mat('#1a1414', 0.3), [sx * 0.05, 0.39, 0.3], [0.03, 0.035, 0.02]);
     d.legs = [[-0.07, 0.12], [0.07, 0.12], [-0.07, -0.12], [0.07, -0.12]].map(([x, z]) => eggPart(d, 'sphere', fur, [x, 0.07, z], [0.07, 0.14, 0.07]));
