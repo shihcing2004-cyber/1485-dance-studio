@@ -302,6 +302,7 @@ function mat(color, rough = 0.95, metal = 0, extra) {
   if (!matCache.has(key)) matCache.set(key, new THREE.MeshStandardMaterial(Object.assign({ color, roughness: rough, metalness: metal }, extra || {})));
   return matCache.get(key);
 }
+const ROOM_LIGHTS = [];   // 練習室的燈；進 KASE（黑酷風）時關掉
 const G = { sphere: new THREE.SphereGeometry(0.5, 28, 20), cube: new THREE.BoxGeometry(1, 1, 1), cyl: new THREE.CylinderGeometry(0.5, 0.5, 1, 24), cap: new THREE.CapsuleGeometry(0.5, 1, 8, 16), tri: new THREE.CylinderGeometry(0.5, 0.5, 1, 3).rotateX(Math.PI / 2) };
 function mesh(geo, m, pos, scale, rotY = 0, shadow = true) {
   const o = new THREE.Mesh(G[geo] || geo, m);
@@ -471,12 +472,12 @@ function canvasTex(w, h, draw, repeat) {
   const hang = ['#111114', '#f1f1f3', '#1b1c22', '#1f2a4d', '#b9aee6'];
   hang.forEach((c, i) => room.add(mesh('cube', mat(c, 0.9), [6.0 + i * 0.28, 1.35, RD / 2 - 0.35], [0.06, 0.6, 0.45])));
   // lights
-  scene.add(new THREE.HemisphereLight('#eef2ff', '#6b6f78', 1.35));
+  const hemi0 = new THREE.HemisphereLight('#eef2ff', '#6b6f78', 1.35); scene.add(hemi0); ROOM_LIGHTS.push(hemi0);
   const sun = new THREE.DirectionalLight('#ffffff', 1.4);
   sun.position.set(3, 9, 4); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 7, bottom: -7, near: 1, far: 20 });
-  scene.add(sun);
-  for (const x of [-5, 0, 5]) for (const z of [-3, 3]) { const p = new THREE.PointLight('#f2f5ff', 6, 9, 1.6); p.position.set(x, RH - 0.4, z); scene.add(p); }
+  scene.add(sun); ROOM_LIGHTS.push(sun);
+  for (const x of [-5, 0, 5]) for (const z of [-3, 3]) { const p = new THREE.PointLight('#f2f5ff', 6, 9, 1.6); p.position.set(x, RH - 0.4, z); scene.add(p); ROOM_LIGHTS.push(p); }
 }
 let BOUNDS = { x0: -RW / 2 + 0.35, x1: RW / 2 - 0.35, z0: -RD / 2 + 0.35, z1: RD / 2 - 0.35 };
 let OBST = [
@@ -1450,11 +1451,11 @@ const kase = new THREE.Group(); kase.visible = false; scene.add(kase);
 {
   const K = kase, plane = (w, h, m, pos, ry) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(...pos); p.rotation.y = ry || 0; p.receiveShadow = true; K.add(p); return p; };
   // 地板（淺色木地板）＋天花板
-  const floorTex = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#c8ab88'; g.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#c1a37f' : '#cdb08e'; g.fillRect(0, i * 64, w, 62); g.fillStyle = 'rgba(90,60,30,.25)'; g.fillRect(0, i * 64 + 62, w, 2); g.fillRect((i * 173) % w, i * 64, 2, 64); } }, [3, 3]);
-  const fl = new THREE.Mesh(new THREE.PlaneGeometry(KW, KD), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.6 })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; K.add(fl);
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(KW, KD), mat('#f4f2ee', 0.9)); ceil.rotation.x = Math.PI / 2; ceil.position.y = KH; K.add(ceil);
+  const floorTex = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#6a5748'; g.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#625040' : '#715e4e'; g.fillRect(0, i * 64, w, 62); g.fillStyle = 'rgba(20,12,6,.45)'; g.fillRect(0, i * 64 + 62, w, 2); g.fillRect((i * 173) % w, i * 64, 2, 64); } }, [3, 3]);
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(KW, KD), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.35, metalness: 0.1 })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; K.add(fl);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(KW, KD), mat('#3a3a3e', 0.9)); ceil.rotation.x = Math.PI / 2; ceil.position.y = KH; K.add(ceil);
   // 牆（白牆，只有朝內那面看得到，鏡頭在外面也不會擋住）
-  const wallM = new THREE.MeshStandardMaterial({ color: '#f3f1ec', roughness: 0.9 });
+  const wallM = new THREE.MeshStandardMaterial({ color: '#c4c5c8', roughness: 0.85 });   // 冷一點的灰白牆（不要太甜）
   plane(KW, KH, wallM, [0, KH / 2, -KD / 2], 0); plane(KW, KH, wallM, [0, KH / 2, KD / 2], Math.PI);
   plane(KD, KH, wallM, [-KW / 2, KH / 2, 0], Math.PI / 2); plane(KD, KH, wallM, [KW / 2, KH / 2, 0], -Math.PI / 2);
   // 牆上的海報、貼紙（隨手畫的彩色方塊＋字，不是真的海報）
@@ -1559,10 +1560,10 @@ const kase = new THREE.Group(); kase.visible = false; scene.add(kase);
     kLoad.load(`assets/${f}.webp`, t => { t.colorSpace = THREE.SRGBColorSpace; pm.map = t; pm.needsUpdate = true; pl.visible = true; pl.scale.set(H * t.image.width / t.image.height, H, 1); }); });
   // 東牆：白色百葉窗（光從縫裡透進來）
   const blind = canvasTex(256, 256, (g, w, h) => { for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#fbfaf6' : '#e4e1d8'; g.fillRect(0, i * 16, w, 16); } });
-  const bl = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.7), new THREE.MeshBasicMaterial({ map: blind })); bl.position.set(KW / 2 - 0.02, 1.75, -2.2); bl.rotation.y = -Math.PI / 2; K.add(bl);
+  const bl = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.7), new THREE.MeshBasicMaterial({ map: blind, color: '#d9d4cc' })); bl.position.set(KW / 2 - 0.02, 1.75, -2.2); bl.rotation.y = -Math.PI / 2; K.add(bl);
   K.add(mesh('cube', mat('#ffffff', 0.6), [KW / 2 - 0.05, 0.88, -2.2], [0.1, 0.05, 2.5], 0, false));
   // 透進來的條紋光（照在地上）
-  const stripeTex = canvasTex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); for (let i = 0; i < 10; i++) { g.fillStyle = 'rgba(255,190,120,.32)'; g.fillRect(0, i * 26, w, 12); } });
+  const stripeTex = canvasTex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); for (let i = 0; i < 10; i++) { g.fillStyle = 'rgba(255,214,170,.22)'; g.fillRect(0, i * 26, w, 12); } });
   const sl = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 2.6), new THREE.MeshBasicMaterial({ map: stripeTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   sl.rotation.x = -Math.PI / 2; sl.rotation.z = 0.25; sl.position.set(3.0, 0.012, -1.5); sl.scale.set(1.1, 1.1, 1); K.add(sl);
   // 黑色皮沙發（靠北牆）＋黑白格子抱枕
@@ -1660,12 +1661,16 @@ const kase = new THREE.Group(); kase.visible = false; scene.add(kase);
   K.add(mesh('cyl', mat('#e8501c', 0.4), [KW / 2 - 0.42, 0.62, -0.33], [0.08, 0.12, 0.08], 0, false));
   // 燈：暖白色
   // 燈光：日落從百葉窗曬進來的橘黃光
-  const sun2 = new THREE.DirectionalLight('#ffa25a', 2.6); sun2.position.set(9, 2.6, -2.4); sun2.target.position.set(-2, 0, -1); K.add(sun2); K.add(sun2.target);
-  K.add(new THREE.HemisphereLight('#ffcf99', '#7a4a30', 0.9));
-  const kl = new THREE.PointLight('#ffb070', 4, 10, 1.5); kl.position.set(0, KH - 0.3, -1); K.add(kl);
-  const kl2 = new THREE.PointLight('#ffc890', 2.5, 9, 1.5); kl2.position.set(-3, KH - 0.3, 2); K.add(kl2);
+  const sun2 = new THREE.DirectionalLight('#ffd2a8', 1.7);   // 從百葉窗進來的光，比之前收斂、少一點橘 sun2.position.set(9, 2.6, -2.4); sun2.target.position.set(-2, 0, -1); K.add(sun2); K.add(sun2.target);
+  K.add(new THREE.HemisphereLight('#dde2ea', '#2a2422', 0.6));
+  const kl = new THREE.PointLight('#ff4a55', 2.2, 6, 1.6); kl.position.set(1.5, 2.4, -3.6); K.add(kl);   // CREAM 霓虹淡淡的紅
+  const kl3 = new THREE.PointLight('#fff1e0', 3, 8, 1.5); kl3.position.set(-0.6, KH - 0.4, -2.4); K.add(kl3);   // 沙發上方
+  const kl4 = new THREE.PointLight('#f4f1ec', 2.4, 8, 1.5); kl4.position.set(3.6, KH - 0.4, 2.4); K.add(kl4);
+  const kl5 = new THREE.PointLight('#f4f1ec', 2.4, 8, 1.5); kl5.position.set(-1.6, KH - 0.4, 2.6); K.add(kl5);
+  const kl6 = new THREE.PointLight('#f4f1ec', 2.2, 7, 1.5); kl6.position.set(-4.4, KH - 0.4, -0.6); K.add(kl6);
+  const kl2 = new THREE.PointLight('#cfe3ff', 1.2, 8, 1.5); kl2.position.set(-3.6, KH - 0.4, 2.4); K.add(kl2);
   // 牆上也有一條條的光
-  const wallStripes = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.8), new THREE.MeshBasicMaterial({ map: stripeTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 }));
+  const wallStripes = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.8), new THREE.MeshBasicMaterial({ map: stripeTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.4 }));
   wallStripes.position.set(-2.2, 1.6, -KD / 2 + 0.03); wallStripes.rotation.z = -0.3; K.add(wallStripes);
 }
 const KASE_OBST = [[-3.0, 3.0, -4.5, -3.1], [-5.8, -5.0, -4.3, -3.5], [-0.85, 0.85, -2.8, -2.0], [-5.2, -4.0, 2.0, 3.2], [3.6, 5.2, 1.5, 3.1]];
@@ -1674,7 +1679,7 @@ const SCENES = {
   mama: { label: 'MAMA', music: () => CFG.mamaMusic, exitBack: [5.0, 3.0], group: mama, spawn: [0, 3.2], bounds: { x0: -8.6, x1: 8.6, z0: -5.6, z1: 5.6 },
           obst: [], bg: '#0d141c', fog: ['#22303d', 6, 22] },
   kase: { seats: KASE_SEATS, label: 'KASE-cream', music: () => CFG.kaseMusic || CFG.dotPlaylist, exitBack: [KW / 2 - 1.5, 0.6], group: kase, spawn: [0.6, 1.6], bounds: { x0: -KW / 2 + 0.4, x1: KW / 2 - 0.3, z0: -KD / 2 + 0.4, z1: KD / 2 - 0.4 },
-          obst: KASE_OBST, bg: '#2a2622', cam: [KW / 2 - 0.3, KD / 2 - 0.3, KH - 0.3] }
+          obst: KASE_OBST, bg: '#1a1a1c', cam: [KW / 2 - 0.3, KD / 2 - 0.3, KH - 0.3] }
 };
 function openVan() {
   const list = $('vanList'); list.replaceChildren();
@@ -1689,7 +1694,7 @@ function goScene(id, instant) {
   const swap = () => {
     for (const T of Object.values(SCENES)) T.group.visible = T === S;
     posterGroup.visible = id === 'room'; scene.background.set(S.bg); scene.fog = S.fog ? new THREE.Fog(...S.fog) : null;
-    BOUNDS = S.bounds; OBST = S.obst; SEATS = S.seats || []; me.seat = -1; if (me.scene !== id) { pwClear(); if (me.scene === 'kase') pjStop(); } me.scene = id; drumOn = false; if (wantMusic && S.music) switchMusic(S.music()); if (me.seat >= 0) me.seat = -1;
+    ROOM_LIGHTS.forEach(l => l.visible = id !== 'kase'); BOUNDS = S.bounds; OBST = S.obst; SEATS = S.seats || []; me.seat = -1; if (me.scene !== id) { pwClear(); if (me.scene === 'kase') pjStop(); } me.scene = id; drumOn = false; if (wantMusic && S.music) switchMusic(S.music()); if (me.seat >= 0) me.seat = -1;
     me.pos.set(S.spawn[0], 0, S.spawn[1]); me.yaw = Math.PI; camYaw = 0;
     $('wardrobe').classList.remove('on'); updateNpcVisibility(); emitPeers(); lastKey = ''; sendPresence(true);
     if (id === 'kase') { cfLast = performance.now() / 1000; setTimeout(() => confettiBurst(true), 900); }   // 一進 KASE 就拉炮歡迎
