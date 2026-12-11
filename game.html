@@ -1218,7 +1218,7 @@ const STANDEES = [['xiumin', 'XIUMIN', '金珉碩'], ['suho', 'SUHO', '金俊勉
   });
 }
 const SCENES = {
-  room: { label: '🏠 回練習室', music: () => CFG.dotPlaylist, exitBack: [EXIT_X, 4.6], group: room, spawn: [-1.0, 3.6], bounds: ROOM_BOUNDS, obst: ROOM_OBST, bg: '#3a3d42' },
+  room: { label: '回練習室', music: () => CFG.dotPlaylist, exitBack: [EXIT_X, 4.6], group: room, spawn: [-1.0, 3.6], bounds: ROOM_BOUNDS, obst: ROOM_OBST, bg: '#3a3d42' },
   mama: { label: 'MAMA', music: () => CFG.mamaMusic, exitBack: [5.0, 3.0], group: mama, spawn: [0, 3.2], bounds: { x0: -8.6, x1: 8.6, z0: -5.6, z1: 5.6 },
           obst: [], bg: '#0d141c', fog: ['#22303d', 6, 22] }
 };
@@ -1252,6 +1252,7 @@ function openBye() {
   for (const [id, S] of Object.entries(SCENES)) { if (id === me.scene) continue;
     const b = document.createElement('button'); b.className = 'btn wide'; b.style.marginBottom = '10px'; b.textContent = S.label;
     b.onclick = () => { $('bye').classList.remove('on'); me.wcCd = 1.5; goScene(id); }; box.append(b); }
+  $('byeGo').style.display = 'none'; $('byeStay').textContent = me.scene === 'room' ? '再練一下' : '再待一下';
   $('bye').classList.add('on');
 }
 const tmpV = new THREE.Vector3();
@@ -1304,10 +1305,27 @@ const POWERS = {
     let lastHit = -1;
     pwFx(4, (k, t) => { const hit = Math.floor(t * 3); bolts.forEach((b, i) => { b.material.opacity = (hit % 4 === i && (t * 3) % 1 < 0.35) ? 1 : 0; }); if (hit !== lastHit && hit < 12) { lastHit = hit; pwFlash('#eef3ff', 250); PW.shake = Math.max(PW.shake, 0.15); } }, bolts);
   },
-  chanyeol() { // 火：舞台兩邊噴火柱
+  chanyeol() { // 火：自己的 Doll 著火（亂跳一陣子才熄掉）＋舞台兩邊噴火柱
     const fire = []; for (const x of [-4.8, -3.4, 3.4, 4.8]) for (let j = 0; j < 3; j++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.45 - j * 0.1, 2.6 + j * 0.6, 20, 1, true), addMat(['#ff5a1f', '#ff9a2e', '#ffd36a'][j], 0)); c.geometry.translate(0, (2.6 + j * 0.6) / 2, 0); c.position.set(x, 0, -0.6); fire.push(c); }
-    pwFx(5, (k, t) => fire.forEach((c, i) => { c.scale.set(1, 0.6 + Math.abs(Math.sin(t * 9 + i)) * 0.6, 1); c.material.opacity = 0.7 * fade(k, 0.05, 0.8); }), fire);
-    pwFlash('#ffb070', 500);
+    const fl = new THREE.Group(), tongues = [];
+    for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, r = 0.22 + (i % 3) * 0.05, h = 0.5 + Math.random() * 0.45;
+      const c = new THREE.Mesh(new THREE.ConeGeometry(0.15, h, 12, 1, true), addMat(['#ff4a12', '#ff8a24', '#ffc94a'][i % 3], 0)); c.geometry.translate(0, h / 2, 0); c.position.set(Math.cos(a) * r, 0.25 + (i % 4) * 0.18, Math.sin(a) * r); c.material.blending = THREE.NormalBlending; c.userData.h = h; fl.add(c); tongues.push(c); }
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.45, 20, 14), addMat('#ff7a1a', 0)); core.position.y = 0.6; core.scale.set(1, 1.35, 1); fl.add(core);
+    const embers = pts(90, 0.09, '#ffb347', 0.9, 0.2); fl.add(embers);
+    const smoke = pts(70, 0.3, '#8a8f99', 0.8, 0.6); smoke.material.blending = THREE.NormalBlending; fl.add(smoke);
+    let hopT = 0;
+    pwFx(5.5, (k, t) => {
+      if (fl.parent !== me.avatar.root) me.avatar.root.add(fl);
+      const burn = k < 0.75 ? Math.min(1, k * 8) : Math.max(0, (0.85 - k) / 0.1);
+      tongues.forEach((c, i) => { c.scale.set(1, 0.6 + Math.abs(Math.sin(t * 13 + i * 1.7)) * 0.8, 1); c.material.opacity = 0.85 * burn; });
+      core.material.opacity = 0.12 * burn * (0.8 + Math.sin(t * 20) * 0.2);
+      const a = embers.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) + 0.035; if (y > 1.8) y = 0.2; a.setY(i, y); } a.needsUpdate = true; embers.material.opacity = burn;
+      const b = smoke.geometry.attributes.position; for (let i = 0; i < b.count; i++) { let y = b.getY(i) + 0.012; if (y > 2.4) y = 0.6; b.setY(i, y); } b.needsUpdate = true; smoke.material.opacity = k < 0.7 ? 0 : 0.5 * fade(k, 0.75, 0.9);
+      hopT -= 1 / 60; if (burn > 0.5 && hopT <= 0 && me.anim && me.seat < 0) { me.anim.hopT = 0; hopT = 0.55; }
+      fire.forEach((c, i) => { c.scale.set(1, 0.6 + Math.abs(Math.sin(t * 9 + i)) * 0.6, 1); c.material.opacity = 0.6 * fade(k, 0.05, 0.6); });
+      if (k >= 1) { me.avatar.root.remove(fl); fl.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+    }, [...fire, fl]);
+    pwFlash('#ffb070', 500); setTimeout(() => { if (me.scene === 'mama') showHint('🔥 著火了！快跑～', 1800); }, 2300);
   },
   do() {       // 土：地震＋地板裂開
     const cr = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshBasicMaterial({ map: crackTex, transparent: true, opacity: 0, depthWrite: false }));
@@ -1353,11 +1371,11 @@ function pwFinale() {
 }
 function powerTick(dt) {
   for (let i = PW.fx.length - 1; i >= 0; i--) { const f = PW.fx[i]; f.t += dt; const k = Math.min(1, f.t / f.dur); f.update(k, f.t);
-    if (k >= 1) { f.objs.forEach(o => { pwG.remove(o); o.geometry && o.geometry !== G.cube && o.geometry.dispose(); }); PW.fx.splice(i, 1); } }
+    if (k >= 1) { f.objs.forEach(o => { if (o.parent) o.parent.remove(o); o.geometry && o.geometry !== G.cube && o.geometry.dispose(); }); PW.fx.splice(i, 1); } }
   if (PW.finale && !PW.fx.length && emblem.material.opacity < 0.35) emblem.material.opacity = 0.35;   // 集滿之後徽章一直淡淡亮著
   PW.shake = Math.max(0, PW.shake - dt);
 }
-function pwClear() { for (const f of PW.fx) { try { f.update(1, f.dur); } catch (e) {} f.objs.forEach(o => pwG.remove(o)); } PW.fx.length = 0; PW.shake = 0; }
+function pwClear() { for (const f of PW.fx) { try { f.update(1, f.dur); } catch (e) {} f.objs.forEach(o => { if (o.parent) o.parent.remove(o); }); } PW.fx.length = 0; PW.shake = 0; }
 // ---------- 自拍 ----------
 const selfie = { on: false, flip: false, yaw: 0, face: 0, snap: false, url: '', dist: 2.3 };
 function selfieOpen() {
