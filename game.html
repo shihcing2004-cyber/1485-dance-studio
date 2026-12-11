@@ -1414,16 +1414,55 @@ const kase = new THREE.Group(); kase.visible = false; scene.add(kase);
   // 紅色 CREAM 霓虹字
   const neon = canvasTex(512, 160, (g, w, h) => { g.clearRect(0, 0, w, h); g.shadowColor = '#ff2a3d'; g.shadowBlur = 18; txt(g, 'CREAM', w / 2, h / 2, 118, '#ff3b4b'); });
   const nm = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.47), new THREE.MeshBasicMaterial({ map: neon, transparent: true })); nm.position.set(1.55, 2.2, nz + 0.01); K.add(nm); K.userData.neon = nm;
-  const stick = [['#f6d34a', 'SALE'], ['#e04a3c', 'HOT'], ['#ffffff', '★'], ['#9ad0e6', 'K'], ['#f29cb8', '♥'], ['#f6d34a', 'GO!'], ['#2f3a8f', 'NO.1'], ['#e04a3c', '1485']];
-  stick.forEach(([c, s], i) => poster(0.34 + (i % 3) * 0.06, 0.44, c, (g, W, H) => { g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 6; g.strokeRect(8, 8, W - 16, H - 16); txt(g, s, W / 2, H / 2, 64, c === '#ffffff' || c === '#f6d34a' || c === '#9ad0e6' ? '#2a2a2a' : '#fff'); },
-    [-3.6 + (i % 4) * 0.5 + (i > 3 ? 0.25 : 0), 2.45 - Math.floor(i / 4) * 0.55, nz + 0.005 * i], 0, (i % 3 - 1) * 0.08));
+  // 照片海報（Cing 給的三張）：canvas 先畫版面，照片載入後再畫上去
+  const photoPoster = (w, h, src, draw, pos, ry, rz) => { const W = 512, H = Math.round(512 * h / w), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const img = new Image();
+    const paint = () => { g.clearRect(0, 0, W, H); draw(g, W, H, img.complete && img.naturalWidth ? img : null); t.needsUpdate = true; }; img.onload = paint; if (src) img.src = `assets/${src}.jpg`; paint();
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.75, transparent: true, alphaTest: 0.05 })); p.position.set(...pos); p.rotation.set(0, ry || 0, rz || 0); K.add(p); return p; };
+  const cover = (g, img, x, y, w, h, fx = 0.5, fy = 0.4) => { if (!img) { g.fillStyle = '#333'; g.fillRect(x, y, w, h); return; } const sc = Math.max(w / img.naturalWidth, h / img.naturalHeight), iw = img.naturalWidth * sc, ih = img.naturalHeight * sc;
+    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.drawImage(img, x + (w - iw) * fx, y + (h - ih) * fy, iw, ih); g.restore(); };
+  const tape = (g, x, y, a, c = 'rgba(246,226,150,.85)') => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.fillRect(-46, -14, 92, 28); g.restore(); };
+  const hand = (g, s, x, y, size, c, rot = 0) => { g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = c; g.font = `700 ${size}px "Marker Felt","Comic Sans MS","Chalkboard SE",cursive`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 0, 0); g.restore(); };
+  // 北牆：拍立得拼貼（取代原本的小貼紙）
+  [['kase-ph1', 'KASE party ♥', -3.75, 2.25, 0.09, 0.5], ['kase-ph3', 'fries time 🍟', -2.95, 2.0, -0.06, 0.35], ['kase-ph2', 'Waking Up The City', -2.15, 2.3, 0.05, 0.5]].forEach(([src, cap, x, y, rz, fx], i) =>
+    photoPoster(0.72, 0.84, src, (g, W, H, img) => { g.fillStyle = '#fbf9f4'; g.fillRect(14, 14, W - 28, H - 28); g.shadowColor = 'rgba(0,0,0,.25)'; cover(g, img, 40, 40, W - 80, W - 80, fx, 0.35);
+      hand(g, cap, W / 2, W - 40 + (H - W + 40) / 2 - 6, 40, '#2a2a2a', -0.02); tape(g, W / 2, 26, (i - 1) * 0.12); }, [x, y, nz + 0.004 * i], 0, rz));
+  // 拼貼旁邊的手繪小塗鴉
+  photoPoster(2.4, 0.5, '', (g, W, H) => { hand(g, '★ K × S ★', W * 0.5, H * 0.5, 64, '#e0517a', -0.03); }, [-2.95, 1.35, nz + 0.02], 0, 0);
   poster(0.7, 0.95, '#f2e3b3', (g, W, H) => { txt(g, 'CREAM', W / 2, H * 0.3, 46, '#c0392b'); txt(g, 'SODA', W / 2, H * 0.55, 46, '#2c3e50'); g.fillStyle = '#c0392b'; g.fillRect(30, H * 0.75, W - 60, 10); }, [3.3, 2.0, nz], 0, 0.04);
   poster(0.5, 0.65, '#ffffff', (g, W, H) => { g.strokeStyle = '#d33'; g.lineWidth = 10; g.strokeRect(16, 16, W - 32, H - 32); txt(g, 'EXIT?', W / 2, H / 2, 54, '#d33'); }, [4.2, 2.3, nz], 0, -0.06);
   // 西牆：飛鏢靶＋幾張海報
   const dart = canvasTex(256, 256, (g, w, h) => { const c = w / 2; for (let r = 6; r > 0; r--) { g.fillStyle = r % 2 ? '#1d1d1d' : '#f3ead2'; g.beginPath(); g.arc(c, c, r * 20, 0, 7); g.fill(); }
     for (let i = 0; i < 20; i++) { g.fillStyle = i % 2 ? '#c0392b' : '#27ae60'; g.beginPath(); g.moveTo(c, c); g.arc(c, c, 120, i * Math.PI / 10, (i + 0.5) * Math.PI / 10); g.closePath(); g.globalAlpha = 0.35; g.fill(); g.globalAlpha = 1; } g.fillStyle = '#c0392b'; g.beginPath(); g.arc(c, c, 10, 0, 7); g.fill(); });
   const db = new THREE.Mesh(new THREE.CircleGeometry(0.38, 40), new THREE.MeshStandardMaterial({ map: dart, roughness: 0.8 })); db.position.set(-KW / 2 + 0.02, 1.85, -2.6); db.rotation.y = Math.PI / 2; K.add(db);
-  [['#e74c3c', 'ROCK'], ['#f1c40f', 'POP'], ['#34495e', 'NIGHT'], ['#e67e22', 'FUN']].forEach(([c, s], i) => poster(0.55, 0.75, c, (g, W, H) => txt(g, s, W / 2, H / 2, 58, '#fff'), [-2.4 + i * 1.5, 1.9 + (i % 2) * 0.3, KD / 2 - 0.015], Math.PI, (i % 2 ? 0.05 : -0.04)));
+  // 南牆：三張雜誌風照片海報
+  const sz = KD / 2 - 0.015;
+  photoPoster(1.0, 1.4, 'kase-ph2', (g, W, H, img) => { g.fillStyle = '#0d0d10'; g.fillRect(0, 0, W, H); cover(g, img, 28, 28, W - 56, H * 0.66, 0.5, 0.3);
+    g.fillStyle = '#ff3b4b'; g.fillRect(28, H * 0.66 + 40, 120, 8); g.fillStyle = '#fff'; g.font = '900 64px "Arial Black",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    g.fillText('WAKING UP', 28, H * 0.66 + 118); g.fillText('THE CITY', 28, H * 0.66 + 184); g.font = '700 22px sans-serif'; g.fillStyle = '#ff8a95'; g.fillText('EXO-KASE · NEW ALBUM', 30, H - 26); }, [-3.0, 1.75, sz], Math.PI, 0.02);
+  photoPoster(1.0, 1.4, 'kase-ph1', (g, W, H, img) => { g.fillStyle = '#ff4fa3'; g.fillRect(0, 0, W, H); g.save(); g.translate(W / 2, H * 0.42); g.rotate(-0.05); g.fillStyle = '#fff'; g.fillRect(-W * 0.42 - 10, -H * 0.3 - 10, W * 0.84 + 20, H * 0.6 + 20); cover(g, img, -W * 0.42, -H * 0.3, W * 0.84, H * 0.6, 0.5, 0.35); g.restore();
+    g.font = '900 150px "Arial Black",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineWidth = 8; g.strokeStyle = '#1b1b1b'; g.strokeText('KASE', W / 2, H - 50); g.fillStyle = '#ffe14d'; g.fillText('KASE', W / 2, H - 50); }, [-1.5, 1.85, sz], Math.PI, -0.03);
+  photoPoster(1.0, 1.4, 'kase-ph3', (g, W, H, img) => { g.fillStyle = '#f6ecd6'; g.fillRect(0, 0, W, H); for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#e33b2f' : '#fff'; g.fillRect(i * W / 16, 0, W / 16, 22); g.fillRect(i * W / 16, H - 22, W / 16, 22); }
+    cover(g, img, 40, 60, W - 80, H * 0.58, 0.45, 0.35); g.font = 'italic 900 180px "Arial Black",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = '#e33b2f'; g.fillText('GO!', W / 2, H - 70); hand(g, 'K & S snack break', W / 2, H - 46, 30, '#2a2a2a'); }, [0.0, 1.75, sz], Math.PI, 0.03);
+  // 塗鴉：噴漆字（KASE / K / S / Waking Up The City / GO）
+  const spray = (w, h, draw, pos, ry) => { const cv = canvasTex(1024, Math.round(1024 * h / w), (g, W, H) => { g.clearRect(0, 0, W, H); draw(g, W, H); });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: cv, transparent: true, roughness: 0.9, depthWrite: false })); m.position.set(...pos); m.rotation.y = ry; K.add(m); return m; };
+  const drips = (g, x0, x1, y, c, n) => { g.strokeStyle = c; g.lineCap = 'round'; for (let i = 0; i < n; i++) { const x = x0 + Math.random() * (x1 - x0), l = 20 + Math.random() * 70; g.lineWidth = 5 + Math.random() * 5; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + l); g.stroke(); g.beginPath(); g.arc(x, y + l, g.lineWidth * 0.7, 0, 7); g.fillStyle = c; g.fill(); } };
+  const bubble = (g, s, x, y, size, fill, line, rot = 0) => { g.save(); g.translate(x, y); g.rotate(rot); g.font = `900 ${size}px "Arial Black","Arial Rounded MT Bold",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.shadowColor = fill; g.shadowBlur = 24; g.lineWidth = size * 0.16; g.strokeStyle = line; g.strokeText(s, 0, 0); g.shadowBlur = 0; g.fillStyle = fill; g.fillText(s, 0, 0); g.lineWidth = size * 0.03; g.strokeStyle = 'rgba(255,255,255,.7)'; g.strokeText(s, -size * 0.03, -size * 0.03); g.restore(); };
+  // 東牆（電視上方）：大大的 KASE
+  spray(3.0, 1.3, (g, W, H) => { bubble(g, 'KASE', W / 2, H * 0.45, 250, '#ff5fa2', '#1d1d24', -0.06); drips(g, W * 0.2, W * 0.8, H * 0.66, '#ff5fa2', 9);
+    g.strokeStyle = '#ffd84a'; g.lineWidth = 10; g.beginPath(); g.moveTo(W * 0.1, H * 0.2); g.lineTo(W * 0.16, H * 0.06); g.lineTo(W * 0.22, H * 0.18); g.lineTo(W * 0.28, H * 0.04); g.lineTo(W * 0.34, H * 0.18); g.stroke(); },
+    [KW / 2 - 0.02, 2.35, 3.0], -Math.PI / 2);
+  // 東牆（百葉窗旁）：K 跟 S
+  spray(1.4, 1.0, (g, W, H) => { bubble(g, 'K', W * 0.3, H * 0.45, 380, '#59c3ff', '#14213d', -0.12); bubble(g, 'S', W * 0.72, H * 0.52, 380, '#ffd84a', '#14213d', 0.1); drips(g, W * 0.15, W * 0.85, H * 0.78, '#59c3ff', 5); },
+    [KW / 2 - 0.02, 1.25, -3.75], -Math.PI / 2);
+  // 南牆右邊：Waking Up The City ＋ GO
+  spray(3.2, 1.6, (g, W, H) => { g.save(); g.translate(W * 0.5, H * 0.3); g.rotate(-0.07); g.font = 'italic 700 120px "Marker Felt","Brush Script MT","Comic Sans MS",cursive'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = 14; g.strokeStyle = '#1d1d24'; g.strokeText('Waking Up The City', 0, 0); g.fillStyle = '#ffffff'; g.fillText('Waking Up The City', 0, 0); g.restore();
+    bubble(g, 'GO', W * 0.68, H * 0.7, 230, '#ff7a29', '#1d1d24', 0.08); drips(g, W * 0.56, W * 0.8, H * 0.86, '#ff7a29', 4);
+    g.strokeStyle = '#ff5fa2'; g.lineWidth = 9; g.beginPath(); g.moveTo(W * 0.18, H * 0.72); g.quadraticCurveTo(W * 0.3, H * 0.55, W * 0.46, H * 0.68); g.stroke(); g.beginPath(); g.moveTo(W * 0.46, H * 0.68); g.lineTo(W * 0.42, H * 0.6); g.moveTo(W * 0.46, H * 0.68); g.lineTo(W * 0.38, H * 0.7); g.stroke();
+    for (const [x, y] of [[0.08, 0.2], [0.93, 0.55], [0.15, 0.9]]) hand(g, '★', W * x, H * y, 70, '#ffd84a'); }, [2.6, 1.9, sz - 0.01], Math.PI);
   // 西牆：投影幕（點了播 Cing 給的影片）
   const pj = new THREE.Group(); pj.position.set(-KW / 2 + 0.05, 0, -0.25); pj.rotation.y = Math.PI / 2; K.add(pj);
   const pjTex = canvasTex(640, 360, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#fdfaf3'); gr.addColorStop(1, '#ece6da'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
