@@ -17,7 +17,7 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#59606e;color:var(--ink);font:16px/1.5 "Zen Maru Gothic","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
-#css3d{position:fixed;inset:0;pointer-events:none;overflow:hidden}#css3d .pjv{width:1040px;height:584px;background:#000;pointer-events:auto}#css3d .pjv.idle{opacity:0;background:transparent}#css3d .pjv iframe{width:100%;height:100%;border:0;display:block}body.selfie #css3d{display:none}
+#css3d{position:fixed;inset:0;pointer-events:none;overflow:hidden}#css3d .pjv{position:absolute;left:0;top:0;width:780px;height:584px;background:#000;pointer-events:auto;transform-origin:0 0}#css3d .pjv.idle{opacity:0;background:transparent}#css3d .pjv iframe{width:100%;height:100%;border:0;display:block}body.selfie #css3d{display:none}
 .tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .tag{position:absolute;transform:translate(-50%,-100%);background:#fff;color:var(--ink);font-weight:900;font-size:14px;padding:2px 10px 2px 4px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.2);border:2px solid var(--tc,#f27a9b);display:flex;align-items:center;gap:5px}
 .tag::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--tc,#f27a9b);flex:none}
@@ -1553,9 +1553,9 @@ const kase = new THREE.Group(); kase.visible = false; scene.add(kase);
         g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.drawImage(im, (w - im.naturalWidth * sc) / 2, (h - im.naturalHeight * sc) / 2, im.naturalWidth * sc, im.naturalHeight * sc); pjPlay(g, w, h); pjTex.needsUpdate = true; };
       im.onerror = () => q === 'maxresdefault' && tryThumb('hqdefault'); im.src = `https://i.ytimg.com/vi/${vid}/${q}.jpg`; };
     if (vid) tryThumb('maxresdefault'); }
-  eggPart(pj, 'cube', new THREE.MeshBasicMaterial({ map: pjTex }), [0, 1.75, 0.02], [2.6, 1.46, 0.01]);
+  eggPart(pj, 'cube', new THREE.MeshBasicMaterial({ map: pjTex }), [0, 1.75, 0.02], [1.95, 1.46, 0.01]);   // 4:3，跟 cream 影片的畫面比例一樣（不會有黑邊）
   eggPart(pj, 'cyl', mat('#2a2a2e', 0.5), [0, 2.52, 0.05], [0.1, 2.8, 0.1], [0, 0, Math.PI / 2]);
-  eggPart(pj, 'cube', mat('#2a2a2e', 0.5), [0, 0.99, 0.03], [2.6, 0.04, 0.04]);
+  eggPart(pj, 'cube', mat('#2a2a2e', 0.5), [0, 0.99, 0.03], [1.95, 0.04, 0.04]);
   eggClickable(pj, 'proj'); K.userData.pj = pj;
   // 天花板上的投影機
   K.add(mesh('cube', mat('#e9e9ea', 0.5), [-2.6, KH - 0.25, -0.25], [0.42, 0.16, 0.36], 0, false)); K.add(mesh('cyl', mat('#e9e9ea', 0.5), [-2.6, KH - 0.08, -0.25], [0.04, 0.18, 0.04], 0, false));
@@ -1745,25 +1745,32 @@ function goScene(id, instant) {
 }
 
 // KASE 投影幕：真的 YouTube 播放器貼在牆上的螢幕（CSS3D，跟著鏡頭透視）
-const css3d = new CSS3DRenderer(); $('css3d').append(css3d.domElement);
-const cssScene = new THREE.Scene(); let pjObj = null, pjP = null, pjHold = false;
+// 投影幕上的 YouTube：不用 CSS 3D 透視（iPhone 的 App 內建瀏覽器會歪掉），改成每一格把投影幕四個角投影到螢幕上，用 2D 變形矩陣把影片貼上去
+let pjObj = null, pjP = null, pjHold = false;
 function pjEnsure() {   // .pjv 沒在播時透明，牆上看到的是封面圖（不會一塊黑）
   if (pjObj) return; const id = (playlistId(CFG.kaseVideo || '') || '|').split('|')[0]; if (!id) return;
   const el = document.createElement('div'); el.className = 'pjv idle'; const holder = document.createElement('div'); holder.id = 'pjPlayer'; el.append(holder);
-  pjObj = new CSS3DObject(el); pjObj.scale.setScalar(2.6 / 1040); cssScene.add(pjObj);
-  const mk = () => { pjP = new YT.Player(holder, { width: 1040, height: 584, videoId: id, playerVars: { playsinline: 1, rel: 0, modestbranding: 1 }, events: {
+  pjObj = el; $('css3d').append(el);
+  const mk = () => { pjP = new YT.Player(holder, { width: 780, height: 584, videoId: id, playerVars: { playsinline: 1, rel: 0, modestbranding: 1 }, events: {
     onStateChange: e => { el.classList.toggle('idle', e.data === 0 || e.data === -1 || e.data === 5); if (e.data === 1) { if (wantMusic) { pjHold = true; clearTimeout(askT); $('mp').classList.remove('ask'); try { if (ytP && ytReady) ytP.pauseVideo(); } catch (x) {} } }
       else if ((e.data === 2 || e.data === 0) && pjHold) { pjHold = false; playMusic(); } } } }); };
-  css3d.render(cssScene, camera);   // 先把元素放進畫面，再建播放器
   if (window.YT && YT.Player) mk(); else el.classList.remove('idle'), holder.replaceWith(ytEmbed('https://www.youtube.com/embed/' + id + '?playsinline=1&rel=0'));
 }
+const PJ_V = new THREE.Vector3(), PJ_C = new THREE.Vector3();
+function quadMatrix(w, h, p) {   // 把 w×h 的長方形變形到四個點（左上、右上、右下、左下）→ CSS matrix3d
+  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = p, dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+  const den = dx1 * dy2 - dx2 * dy1 || 1e-9, g = (dx3 * dy2 - dx2 * dy3) / den, hh = (dx1 * dy3 - dx3 * dy1) / den;
+  const a = (x1 - x0 + g * x1) / w, b = (x3 - x0 + hh * x3) / h, d = (y1 - y0 + g * y1) / w, e = (y3 - y0 + hh * y3) / h;
+  return `matrix3d(${a},${d},0,${g / w},${b},${e},0,${hh / h},0,0,1,0,${x0},${y0},0,1)`; }
 function pjStop() { try { if (pjP && pjP.pauseVideo) pjP.pauseVideo(); } catch (e) {} if (pjHold) { pjHold = false; if (wantMusic) playMusic(); } }
 function pjTick() {
   const on = me.scene === 'kase' && !selfie.on; $('css3d').style.display = on ? '' : 'none'; if (!on) return;
-  pjEnsure(); if (!pjObj) return; const pj = SCENES.kase.group.userData.pj; pj.updateWorldMatrix(true, false);
-  pjObj.position.set(0, 1.75, 0.03).applyMatrix4(pj.matrixWorld); pj.getWorldQuaternion(pjObj.quaternion);
-  const [vw, vh] = viewSize(); if (css3d.domElement.style.width !== vw + 'px' || css3d.domElement.style.height !== vh + 'px') { css3d.setSize(vw, vh); resize(); }   // 投影跟畫面用同一個大小，才會對齊
-  css3d.render(cssScene, camera);
+  { const [w, h] = viewSize(); if (Math.abs(camera.aspect - w / h) > 0.001) resize(); }
+  pjEnsure(); if (!pjObj) return; const pj = SCENES.kase.group.userData.pj; pj.updateWorldMatrix(true, false); camera.updateMatrixWorld();
+  const vw = innerWidth, vh = innerHeight, r = renderer.domElement.getBoundingClientRect(), P = [];   // 用畫布在螢幕上的真實位置換算
+  for (const [x, y] of [[-0.975, 2.48], [0.975, 2.48], [0.975, 1.02], [-0.975, 1.02]]) { const v = PJ_V.set(x, y, 0.035).applyMatrix4(pj.matrixWorld), c = PJ_C.copy(v).applyMatrix4(camera.matrixWorldInverse);
+    if (c.z > -0.05) { pjObj.style.visibility = 'hidden'; return; } v.project(camera); P.push([r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]); }
+  pjObj.style.visibility = ''; pjObj.style.transform = quadMatrix(780, 584, P);
 }
 
 // 出口：跳出字卡選目的地（保母車）
