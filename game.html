@@ -381,10 +381,20 @@ function canvasTex(w, h, draw, repeat) {
       g.arc(128, 128, 92, 0, Math.PI * 2); g.moveTo(128 + 65, 128 - 65); g.lineTo(128 - 65, 128 + 65); g.moveTo(128 - 65, 128 - 65); g.lineTo(128 + 65, 128 + 65);
       g.moveTo(36, 128); g.lineTo(128, 128); })
   ];
+  // 抱枕做成 logo 的形狀（寶石愛心、圓形），鼓鼓的邊
+  const GEM = [[34, 96], [72, 58], [110, 58], [128, 80], [146, 58], [184, 58], [222, 96], [128, 214]];
+  const pillowShape = k => { const sh = new THREE.Shape(), S = 0.66, f = ([x, y]) => [(x / 256 - 0.5) * S, (0.5 - y / 256) * S];
+    if (k === 0) { sh.moveTo(...f(GEM[0])); for (const q of GEM.slice(1)) sh.lineTo(...f(q)); sh.closePath(); }
+    else sh.absarc(0, 0, (92 / 256) * S, 0, Math.PI * 2, false);
+    return { sh, S }; };
   [[-1.0, 0], [1.02, 1]].forEach(([z, k]) => {
-    const face = new THREE.MeshStandardMaterial({ map: pillowTex[k], roughness: 0.95 }), side = mat(k ? '#e9ebef' : '#f4f2ee', 0.95);
-    const pl = new THREE.Mesh(G.cube, [side, side, side, side, face, side]);   // +z 面放圖，轉 90 度朝向房間
-    pl.scale.set(0.48, 0.48, 0.14); pl.position.set(sx - 0.16, 0.68, z); pl.rotation.set(0, Math.PI / 2, 0); pl.rotateX(-0.28); pl.castShadow = true; room.add(pl);
+    const { sh, S } = pillowShape(k);
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.035, bevelSegments: 6, curveSegments: 40 });
+    geo.translate(0, 0, -0.03);
+    const t = pillowTex[k].clone(); t.needsUpdate = true; t.repeat.set(1 / S, 1 / S); t.offset.set(0.5, 0.5);
+    const face = new THREE.MeshStandardMaterial({ map: t, roughness: 0.95 }), side = mat(k ? '#e9ebef' : '#f4f2ee', 0.95);
+    const pl = new THREE.Mesh(geo, [face, side]);
+    pl.position.set(sx - 0.14, 0.7, z); pl.rotation.set(0, Math.PI / 2, 0); pl.rotateX(-0.28); pl.castShadow = true; room.add(pl);
   });
   // white low tables
   for (const z of [0.9, -0.4]) {
