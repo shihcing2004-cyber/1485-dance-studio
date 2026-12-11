@@ -367,7 +367,6 @@ function canvasTex(w, h, draw, repeat) {
   }
   room.add(mesh('cube', sofa2, [sx + 1, 0.2, -1.5], [1, 0.4, 0.98]));
   room.add(mesh('sphere', sofa, [sx + 1, 0.43, -1.5], [0.92, 0.16, 0.92]));
-  room.add(mesh('sphere', mat('#4b5566', 0.95), [sx + 0.05, 0.55, 1.1], [0.6, 0.18, 0.5]));
   // 抱枕：粉絲手繪風的 EXO 舊 logo（六角形出道 logo、圓圈 logo）
   const lineArt = (bg, ink, draw) => canvasTex(256, 256, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = ink; g.lineWidth = 7; g.lineJoin = 'miter'; g.lineCap = 'butt'; g.beginPath(); draw(g); g.stroke(); });
   const pillowTex = [
@@ -469,6 +468,14 @@ let OBST = [
   [-3.9, -2.1, 5.72, 6],                                          // D.O. 小廚房櫥窗
   [5.75, 7.6, -5.6, -3.75], [5.1, 5.65, -5.7, -5.05]               // 燦烈的鼓、吉他
 ];
+// NPC 繞過沙發前的桌子：要穿過桌子那一排時，先走到桌子的兩端
+const npcW = new THREE.Vector3();
+function npcSteer(p, t) {
+  if (me.scene !== 'room') return t; const side = x => x < -5.15; if (side(p.x) === side(t.x)) return t;
+  const band = z => z > -1.45 && z < 1.95; if (!band(p.z) && !band(t.z) && Math.sign(p.z - 0.25) === Math.sign(t.z - 0.25)) return t;
+  const zEnd = (p.z + t.z) / 2 < 0.25 ? -1.75 : 2.25; if (Math.abs(p.z - zEnd) < 0.3) return t;
+  return npcW.set(side(p.x) ? (zEnd < 0 ? -5.6 : -5.9) : -4.4, 0, zEnd);
+}
 function collide(p, r = 0.32) {
   p.x = Math.min(BOUNDS.x1, Math.max(BOUNDS.x0, p.x));
   p.z = Math.min(BOUNDS.z1, Math.max(BOUNDS.z0, p.z));
@@ -802,6 +809,7 @@ canvas.addEventListener('pointerup', e => {
   const moved = Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y), dtp = performance.now() - tapStart.t; tapStart = null;
   if (moved > 8 || dtp > 500) return;
   ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+  if (placing && me.scene !== 'room') { showHint('回練習室才能貼海報喔', 2000); return; }
   if (placing) {                                   // 貼海報：點到哪面牆就貼哪裡
     // 往點的方向找最近的牆（點到地板或天花板也會貼到那個方向的牆上）
     const o = ray.ray.origin, dv = ray.ray.direction; let best = null;
@@ -822,7 +830,8 @@ canvas.addEventListener('pointerup', e => {
     roomApi.poster(d).then(k => { if (k) showPoster(k, d); showHint('貼好了 ✨ 點自己的海報可以拿下', 3000); }).catch(err => { console.warn(err); showHint('貼不上去，等一下再試', 3000); });
     return;
   }
-  const ph = ray.intersectObjects([...posterGroup.children], true)[0], hc = ray.intersectObjects(clickables, false)[0];
+  const shown = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };   // 別的場景的東西點不到
+  const ph = ray.intersectObjects([...posterGroup.children], true).find(h => shown(h.object)), hc = ray.intersectObjects(clickables, false).find(h => shown(h.object));
   if (ph && (!hc || ph.distance < hc.distance)) {
     const k = ph.object.userData.key, P = posters.get(k); if (!P) return;
     picked = k; const mineP = P.d.o && P.d.o === myUid;
@@ -851,6 +860,7 @@ function playlistId(u) {
 // 播放一路不中斷，只有走出 EXIT 離開才停。
 const MUSIC = playlistId(CFG.dotPlaylist || '');
 let curMusic = MUSIC;   // 現在播的（換場景會換歌）
+let drumOn = false;   // 點鼓換的歌正在播
 let ytP = null, ytReady = false, wantMusic = false, askT = 0, musicFell = false;
 function musicVars() {
   const [v, l] = MUSIC.split('|'), pv = { playsinline: 1, rel: 0, controls: 1, modestbranding: 1 };
@@ -862,7 +872,7 @@ function makePlayer() {
   ytP = new YT.Player('mpPlayer', { width: 220, height: 124, ...musicVars(), events: {
     onReady: () => { ytReady = true; if (wantMusic) playMusic(); },
     onStateChange: e => { if (e.data === 1) { $('mp').classList.remove('ask'); clearTimeout(askT); if (!wantMusic) ytP.pauseVideo(); }
-      if (e.data === 0 && wantMusic) ytP.playVideo(); },   // 播完就再來（單曲循環／歌單結束時）
+      if (e.data === 0 && wantMusic) { if (drumOn) { drumOn = false; switchMusic(SCENES[me.scene].music()); } else ytP.playVideo(); } },   // 播完就再來（單曲循環／歌單結束時）
     onError: () => { if (!musicFell && MUSIC.split('|')[0]) { musicFell = true; ytReady = false; try { ytP.destroy(); } catch (e) {} $('mpFrame').replaceChildren(Object.assign(document.createElement('div'), { id: 'mpPlayer' })); makePlayer(); } }
   } });
 }
@@ -990,25 +1000,26 @@ function eggClickable(group, key) { group.traverse(o => { if (o.isMesh) { o.user
 {
   // 1) D.O. 的小廚房櫥窗（原本南牆那扇多出來的門改成櫥窗）
   const k = new THREE.Group(); k.position.set(-3, 0, RD / 2 - 0.02); k.rotation.y = Math.PI; room.add(k);
-  const wood = mat('#6b4a33', 0.7), cream = mat('#fff3dd', 0.8);
-  eggPart(k, 'cube', new THREE.MeshBasicMaterial({ color: '#ffd9a8' }), [0, 1.45, -0.01], [1.5, 1.3, 0.02]);   // 暖光背板
-  eggPart(k, 'cube', wood, [0, 0.78, 0.06], [1.7, 0.08, 0.2]);                                                   // 窗台
-  eggPart(k, 'cube', wood, [0, 2.14, 0.04], [1.7, 0.08, 0.12]);
-  for (const x of [-0.81, 0.81]) eggPart(k, 'cube', wood, [x, 1.46, 0.04], [0.08, 1.4, 0.12]);
-  eggPart(k, 'cube', wood, [0, 1.42, 0.04], [1.5, 0.04, 0.16]);                                                  // 中間層板
-  eggPart(k, 'cube', mat('#d8ccb8', 0.9), [0, 0.39, 0.02], [1.7, 0.78, 0.06]);                                   // 窗下牆
-  const bowl = (x, y, c) => { eggPart(k, 'sphere', cream, [x, y, 0.08], [0.24, 0.12, 0.2]); eggPart(k, 'sphere', mat(c, 0.7), [x, y + 0.04, 0.08], [0.2, 0.06, 0.16]); };
-  bowl(-0.45, 0.88, '#d9541e'); bowl(0, 0.88, '#e8b04a'); bowl(0.45, 0.88, '#7a4a2a');                          // 泡菜炒飯、雞蛋、炸醬
-  eggPart(k, 'cyl', mat('#b9bec6', 0.35, 0.6), [-0.4, 1.56, 0.06], [0.28, 0.2, 0.24]);                           // 湯鍋
-  eggPart(k, 'cube', mat('#f2c14e', 0.6), [0.05, 1.5, 0.08], [0.3, 0.1, 0.14]);                                  // 雞蛋捲
-  eggPart(k, 'sphere', mat('#d22f3c', 0.6), [0.45, 1.52, 0.08], [0.2, 0.14, 0.16]);                              // 年糕
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.54, 1.32), new THREE.MeshStandardMaterial({ color: '#dff0ff', transparent: true, opacity: 0.18, roughness: 0.05, metalness: 0.3 }));
-  glass.position.set(0, 1.46, 0.11); k.add(glass);
-  const awn = canvasTex(256, 64, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#fff6ea' : '#e0517a'; g.fillRect(i * w / 8, 0, w / 8, h); } });
-  const aw = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.4), new THREE.MeshStandardMaterial({ map: awn, side: THREE.DoubleSide, roughness: 0.8 }));
-  aw.position.set(0, 2.3, 0.2); aw.rotation.x = -0.6; k.add(aw);
-  const ks = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.36), new THREE.MeshBasicMaterial({ map: signTex("都敬子肚子餓", '#fff8f1', '#c2410c'), transparent: true }));
-  ks.position.set(0, 2.68, 0.03); k.add(ks);
+  // 簡約 EXO 風：黑框、白牆、銀色細線；窗口裡是 Cing 給的 D.O. 吃飯照
+  const ink = mat('#16161a', 0.6), white = mat('#f3f3f1', 0.85), silver = mat('#c9ced6', 0.3, 0.8), bowlM = mat('#ffffff', 0.5);
+  eggPart(k, 'cube', new THREE.MeshBasicMaterial({ color: '#eceef1' }), [0, 1.47, -0.01], [1.6, 1.3, 0.02]);    // 窗內背板
+  eggPart(k, 'cube', white, [0, 0.39, 0.02], [1.7, 0.78, 0.06]);                                                 // 窗下牆
+  eggPart(k, 'cube', silver, [0, 0.6, 0.055], [1.7, 0.012, 0.01]);                                               // 銀色細線
+  eggPart(k, 'cube', white, [0, 0.8, 0.09], [1.8, 0.05, 0.28]);                                                  // 點餐檯
+  eggPart(k, 'cube', ink, [0, 2.14, 0.04], [1.7, 0.05, 0.08]);
+  for (const x of [-0.83, 0.83]) eggPart(k, 'cube', ink, [x, 1.47, 0.04], [0.05, 1.32, 0.08]);
+  const doTex = new THREE.TextureLoader().load('assets/do-window.jpg', t => { t.colorSpace = THREE.SRGBColorSpace; });
+  eggPart(k, 'cube', ink, [0, 1.47, 0.005], [0.92, 1.22, 0.01]);                                                 // 照片黑框
+  const doPic = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 1.16), new THREE.MeshBasicMaterial({ map: doTex })); doPic.position.set(0, 1.47, 0.012); k.add(doPic);
+  const bowl = (x, c) => { eggPart(k, 'sphere', bowlM, [x, 0.86, 0.12], [0.22, 0.1, 0.18]); eggPart(k, 'sphere', mat(c, 0.7), [x, 0.895, 0.12], [0.18, 0.05, 0.14]); };
+  bowl(-0.55, '#d9541e'); bowl(0.55, '#e8b04a');                                                                // 泡菜炒飯、雞蛋
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.3), new THREE.MeshStandardMaterial({ color: '#eef6ff', transparent: true, opacity: 0.12, roughness: 0.05, metalness: 0.3 }));
+  glass.position.set(0, 1.47, 0.09); k.add(glass);
+  const kTex = canvasTex(768, 160, (g, w, h) => { g.fillStyle = '#16161a'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ffffff'; g.font = '900 64px "Zen Maru Gothic","Noto Sans TC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('都敬子肚子餓', w / 2, 66);
+    g.fillStyle = '#c9ced6'; g.fillRect(w / 2 - 150, 112, 300, 2); g.font = '700 22px sans-serif'; g.fillText("D . O .  K I T C H E N", w / 2, 136); });
+  const ks = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.36), new THREE.MeshBasicMaterial({ map: kTex }));
+  ks.position.set(0, 2.42, 0.03); k.add(ks);
   EGG.steam = null;
   eggClickable(k, 'kitchen');
 
@@ -1033,11 +1044,9 @@ function eggClickable(group, key) { group.traverse(o => { if (o.isMesh) { o.user
   eggPart(gt, 'cube', mat('#2a2a2a', 0.6), [0, 1.34, 0], [0.09, 0.12, 0.05]);
   EGG.guitar = gt;
   eggClickable(b, 'band'); eggClickable(gt, 'band');
-  const bs_ = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.3), new THREE.MeshBasicMaterial({ map: signTex("CHANYEOL'S CORNER", '#1d1d22', '#ffd76a', 512, 128, 44), transparent: true }));
-  bs_.position.set(RW / 2 - 0.04, 2.2, -4.6); bs_.rotation.y = -Math.PI / 2; room.add(bs_);
 
   // 4) Kai 家的狗狗（偶爾從角落跑過去）
-  const dogC = [['#7a4a2b', '#5e3820'], ['#f1e9dc', '#d9cdb9'], ['#a0683f', '#7f4f2e']];
+  const dogC = [['#7a4a2b', '#5e3820'], ['#f1e9dc', '#d9cdb9'], ['#a0683f', '#7f4f2e'], ['#3a2a22', '#271b15']];   // 前三隻 Kai 家，第四隻燦烈家的 Toben
   EGG.dogs = dogC.map(([c1, c2], i) => {
     const d = new THREE.Group(), fur = mat(c1, 1), fur2 = mat(c2, 1);
     eggPart(d, 'sphere', fur, [0, 0.2, 0], [0.26, 0.2, 0.36]);
@@ -1062,7 +1071,7 @@ function eggTap(kind) {
   if (kind === 'kitchen') {
     eggKind = kind; $('eggIcon').textContent = '👨‍🍳'; $('eggTitle').textContent = 'D.O. 煮好了！'; cookDish();
     $('eggGo').textContent = '吃掉！😋'; $('eggMore').style.display = ''; $('egg').classList.add('on');
-  } else if (kind === 'band') { playRiff(); showHint('🎸 朴燦烈的吉他和鼓！', 2600); }
+  } else if (kind === 'band') { drumTap(); }
   else if (kind === 'suho') { moneyRain(); showHint('💰 隊長請客！', 2600); }
 }
 $('eggGo').onclick = () => { const n = $('eggGo').dataset.dish || ''; $('egg').classList.remove('on'); if (me.anim) me.anim.hopT = 0; showHint(`${n} 好好吃～ 謝謝 D.O.！`, 2600); };
@@ -1076,6 +1085,13 @@ function moneyRain() {
     el.style.left = (Math.random() * 100) + 'vw'; el.style.animationDuration = (1.8 + Math.random() * 1.6) + 's'; el.style.animationDelay = (Math.random() * 0.9) + 's';
     el.style.setProperty('--rot', ((Math.random() - 0.5) * 720) + 'deg'); box.append(el); setTimeout(() => el.remove(), 4000);
   }
+}
+// 點鼓：換放 config.js 的 drumMusic；再點一次（或播完）換回現在場景的歌
+function drumTap() {
+  EGG.bandT = 0;
+  if (!CFG.drumMusic) { playRiff(); return; }
+  if (drumOn) { drumOn = false; switchMusic(SCENES[me.scene].music()); showHint('🎵 換回練習室的歌', 2000); return; }
+  drumOn = true; wantMusic = true; switchMusic(CFG.drumMusic); playMusic(); showHint('🥁 換歌囉！再點一次鼓換回來', 2600);
 }
 let actx = null;
 function playRiff() {
@@ -1099,17 +1115,19 @@ function eggTick(dt) {
     EGG.guitar.rotation.z = Math.sin(k * 20) * 0.05; if (k > 4.5) { EGG.bandT = -1; EGG.guitar.rotation.z = 0; } }
   // Kai 的狗狗
   if (!me.entered || me.scene !== 'room') { if (EGG.dogT >= 0) { EGG.dogT = -1; EGG.nextDog = 40; EGG.dogs.forEach(d => d.visible = false); } return; }
-  if (EGG.dogT < 0) { EGG.nextDog -= dt; if (EGG.nextDog <= 0) { EGG.dogT = 0; EGG.dogDir = Math.random() < 0.5 ? 1 : -1; EGG.dogZ = 2.4 + Math.random() * 0.6; EGG.dogs.forEach(d => d.visible = true); showHint('🐶 Kai 家的狗狗跑過去了！', 3000); } return; }
+  if (EGG.dogT < 0) { EGG.nextDog -= dt; if (EGG.nextDog <= 0) { EGG.dogT = 0; EGG.dogDir = Math.random() < 0.5 ? 1 : -1; EGG.dogZ = 2.4 + Math.random() * 0.6;
+    const mode = Math.floor(Math.random() * 3); EGG.run = mode === 0 ? [0, 1, 2] : mode === 1 ? [3] : [0, 3, 1, 2];
+    EGG.dogs.forEach(d => d.visible = false); showHint(mode === 0 ? '🐶 Kai 家的狗狗跑過去了！' : mode === 1 ? '🐶 燦烈家的 Toben 跑過去了！' : '🐶 Kai 家的狗狗和 Toben 一起跑過去了！', 3000); } return; }
   EGG.dogT += dt; const span = 13.5, sp = 3.2, x0 = EGG.dogDir > 0 ? -6.2 : 4.8;
-  EGG.dogs.forEach((d, i) => {
+  EGG.run.forEach((di, i) => { const d = EGG.dogs[di];
     const x = x0 + EGG.dogDir * (EGG.dogT * sp - i * 0.6);
-    d.position.set(x, Math.abs(Math.sin((EGG.dogT * 14) + i)) * 0.05, EGG.dogZ + (i - 1) * 0.35 + Math.sin(EGG.dogT * 3 + i) * 0.1);
+    d.position.set(x, Math.abs(Math.sin((EGG.dogT * 14) + i)) * 0.05, EGG.dogZ + (i % 3 - 1) * 0.35 + Math.sin(EGG.dogT * 3 + i) * 0.1);
     d.rotation.y = EGG.dogDir > 0 ? Math.PI / 2 : -Math.PI / 2;
     d.legs.forEach((l, j) => { l.position.y = 0.07 + Math.max(0, Math.sin(EGG.dogT * 18 + j * Math.PI / 2)) * 0.05; });
     d.tail.position.x = Math.sin(EGG.dogT * 25) * 0.05;
     d.visible = EGG.dogDir > 0 ? (x > -6.4 && x < 4.9) : (x < 5 && x > -6.3);
   });
-  if (EGG.dogT * sp > 11 + 1.5) { EGG.dogT = -1; EGG.nextDog = 50 + Math.random() * 60; EGG.dogs.forEach(d => d.visible = false); }
+  if (EGG.dogT * sp > 11 + 0.6 * EGG.run.length) { EGG.dogT = -1; EGG.nextDog = 50 + Math.random() * 60; EGG.dogs.forEach(d => d.visible = false); }
 }
 // 廁所卡：用勳雞的頭像做掉馬桶動畫
 new MutationObserver(() => { if ($('wc').classList.contains('on')) { const im = $('wcChick'); if (!im.src) im.src = thumbUrls[4]; const c = im.cloneNode(true); im.replaceWith(c); } }).observe($('wc'), { attributes: true, attributeFilter: ['class'] });
@@ -1166,10 +1184,16 @@ const STANDEES = [['xiumin', 'XIUMIN', '金珉碩'], ['suho', 'SUHO', '金俊勉
     f.position.set(-7 + i * 4.7, 3 + (i % 2), -7.5); mama.add(f); fogs.push(f);
   }
   mama.userData.fogs = fogs; mama.userData.shafts = shafts;
-  // 出口門（右後方）
-  mama.add(mesh('cube', mat('#a9b2c0', 0.5), [5.5, 1.1, 6.0], [1, 2.2, 0.1], 0, false));
-  const mex = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.3), new THREE.MeshBasicMaterial({ map: signTex('EXIT 出口', '#1f9d55', '#ffffff', 256, 96, 46), transparent: true, fog: false }));
-  mex.position.set(5.5, 2.45, 5.94); mex.rotation.y = Math.PI; mama.add(mex);
+  // 回去的地方：地上一圈發光的圓 + 淡淡的光柱 + 小牌子（走進去就跳字卡）
+  const ex = new THREE.Group(); ex.position.set(6.0, 0, 3.8); mama.add(ex);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.55, 48), new THREE.MeshBasicMaterial({ color: '#ffd76a', transparent: true, opacity: 0.85, side: THREE.DoubleSide, fog: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; ex.add(ring);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(0.42, 48), new THREE.MeshBasicMaterial({ color: '#ffd76a', transparent: true, opacity: 0.18, fog: false }));
+  disc.rotation.x = -Math.PI / 2; disc.position.y = 0.015; ex.add(disc);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 2.4, 32, 1, true), new THREE.MeshBasicMaterial({ color: '#ffe9a8', transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false, fog: false }));
+  col.position.y = 1.2; ex.add(col);
+  const exSign = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.24), new THREE.MeshBasicMaterial({ map: signTex('保母車・回去', '#ffd76a', '#3d3340', 512, 128, 56), transparent: true, fog: false }));
+  exSign.position.y = 1.55; ex.add(exSign); mama.userData.exit = { ring, col, sign: exSign };
   // 8 個真人立牌框：照片放在 assets/standees/<名字>.png（沒放的話先顯示剪影）
   const loader = new THREE.TextureLoader();
   STANDEES.forEach(([id, en, zh], i) => {
@@ -1187,7 +1211,7 @@ const STANDEES = [['xiumin', 'XIUMIN', '金珉碩'], ['suho', 'SUHO', '金俊勉
 }
 const SCENES = {
   room: { label: '🏠 回練習室', music: () => CFG.dotPlaylist, exitBack: [EXIT_X, 4.6], group: room, spawn: [-1.0, 3.6], bounds: ROOM_BOUNDS, obst: ROOM_OBST, bg: '#3a3d42' },
-  mama: { label: 'MAMA', music: () => CFG.mamaMusic, exitBack: [5.5, 4.4], group: mama, spawn: [0, 3.2], bounds: { x0: -8.6, x1: 8.6, z0: -5.6, z1: 5.6 },
+  mama: { label: 'MAMA', music: () => CFG.mamaMusic, exitBack: [5.0, 3.0], group: mama, spawn: [0, 3.2], bounds: { x0: -8.6, x1: 8.6, z0: -5.6, z1: 5.6 },
           obst: [], bg: '#0d141c', fog: ['#22303d', 6, 22] }
 };
 function openVan() {
@@ -1203,7 +1227,7 @@ function goScene(id, instant) {
   const swap = () => {
     for (const T of Object.values(SCENES)) T.group.visible = T === S;
     posterGroup.visible = id === 'room'; scene.background.set(S.bg); scene.fog = S.fog ? new THREE.Fog(...S.fog) : null;
-    BOUNDS = S.bounds; OBST = S.obst; me.scene = id; if (wantMusic && S.music) switchMusic(S.music()); if (me.seat >= 0) me.seat = -1;
+    BOUNDS = S.bounds; OBST = S.obst; me.scene = id; drumOn = false; if (wantMusic && S.music) switchMusic(S.music()); if (me.seat >= 0) me.seat = -1;
     me.pos.set(S.spawn[0], 0, S.spawn[1]); me.yaw = Math.PI; camYaw = 0;
     $('wardrobe').classList.remove('on'); updateNpcVisibility(); emitPeers(); lastKey = ''; sendPresence(true);
   };
@@ -1213,7 +1237,7 @@ function goScene(id, instant) {
 }
 
 // 出口：跳出字卡選目的地（保母車）
-const inSceneExit = p => me.scene === 'room' ? inExit(p) : (me.scene === 'mama' && p.z > 5.05 && Math.abs(p.x - 5.5) < 0.6);
+const inSceneExit = p => me.scene === 'room' ? inExit(p) : (me.scene === 'mama' && Math.hypot(p.x - 6.0, p.z - 3.8) < 0.5);
 function openBye() {
   $('byeText').innerHTML = me.scene === 'room' ? '期待你<br>回來練習' : '要走了嗎？';
   const box = $('byeDest'); box.replaceChildren();
@@ -1222,17 +1246,19 @@ function openBye() {
     b.onclick = () => { $('bye').classList.remove('on'); me.wcCd = 1.5; goScene(id); }; box.append(b); }
   $('bye').classList.add('on');
 }
+const tmpV = new THREE.Vector3();
 function sceneTick(dt) {
   if (!mama.visible) return; const t = performance.now() / 1000;
   mama.userData.fogs.forEach((f, i) => { if (f.rotation.x) f.rotation.z += dt * 0.02 * (i % 2 ? 1 : -1); else f.position.x += Math.sin(t * 0.2 + i) * dt * 0.1; });
   mama.userData.shafts.forEach((c, i) => { c.material.opacity = 0.06 + Math.sin(t * 0.7 + i * 2) * 0.02; });
+  const E = mama.userData.exit; if (E) { E.ring.material.opacity = 0.6 + Math.sin(t * 3) * 0.25; E.col.material.opacity = 0.08 + Math.sin(t * 3) * 0.04; E.sign.lookAt(camera.position.x, E.sign.getWorldPosition(tmpV).y, camera.position.z); }
 }
 // ---------- 自拍 ----------
 const selfie = { on: false, flip: false, yaw: 0, face: 0, snap: false, url: '', dist: 2.3 };
 function selfieOpen() {
-  if (!me.entered) return; if (me.seat >= 0) standUp();
+  if (!me.entered) return;
   selfie.on = true; selfie.flip = false; selfie.yaw = 0;
-  selfie.face = Math.atan2(camera.position.x - me.pos.x, camera.position.z - me.pos.z);   // 轉向原本鏡頭的方向
+  selfie.face = me.seat >= 0 ? me.yaw : Math.atan2(camera.position.x - me.pos.x, camera.position.z - me.pos.z);   // 坐著就拍正面，站著轉向原本鏡頭的方向
   me.yaw = selfie.face; document.body.classList.add('selfie'); $('wardrobe').classList.remove('on');
 }
 function selfieClose() { selfie.on = false; document.body.classList.remove('selfie'); $('photo').classList.remove('on'); camYaw = selfie.face + Math.PI; }
@@ -1388,7 +1414,9 @@ function tick() {
       }
       if (n.seat) {}
       else if (to.length() < 0.3) { n.wait = 1 + Math.random() * 2.5; if (Math.random() < 0.2) n.target.set(-5.9, 0, -1.5 + Math.random() * 3); else n.target.set(-4.5 + Math.random() * 9, 0, -4.8 + Math.random() * 8); if (Math.random() < 0.3) n.anim.hopT = 0; else if (Math.random() < 0.2) n.anim.spinT = 0; }
-      else { const want = Math.atan2(to.x, to.z); n.yaw = angLerp(n.yaw, want, Math.min(1, dt * 4)); p.x += Math.sin(n.yaw) * 0.8 * dt; p.z += Math.cos(n.yaw) * 0.8 * dt; collide(p); moving = true; }
+      else { const st_ = npcSteer(p, n.target), to2 = st_.clone().sub(p); const want = Math.atan2(to2.x, to2.z); n.yaw = angLerp(n.yaw, want, Math.min(1, dt * 4)); p.x += Math.sin(n.yaw) * 0.8 * dt; p.z += Math.cos(n.yaw) * 0.8 * dt; collide(p); moving = true;
+        // 卡住保險：1.5 秒幾乎沒前進就換個目的地
+        n.stT = (n.stT || 0) + dt; if (n.stT > 1.5) { if (n.stP && n.stP.distanceTo(p) < 0.25) { n.target.set(-4 + Math.random() * 8, 0, -4.5 + Math.random() * 7.5); n.wait = 0.3; } n.stP = (n.stP || new THREE.Vector3()).copy(p); n.stT = 0; } }
     }
     if (!n.seat) for (const q of npcs.concat(me.entered && me.seat < 0 ? [{ doll: { root: { position: me.pos, visible: true } } }] : [])) {
       if (q === n || !q.doll.root.visible || q.seat) continue;
@@ -1447,7 +1475,8 @@ function tick() {
       const fy = selfie.flip ? me.yaw + Math.PI : me.yaw, a = fy + selfie.yaw;
       if (!selfie.flip) me.yaw = angLerp(me.yaw, selfie.face, Math.min(1, dt * 6));
       const d = selfie.dist;
-      want.set(me.pos.x + Math.sin(a) * d, 1.05, me.pos.z + Math.cos(a) * d); target.set(me.pos.x, 0.62, me.pos.z);
+      const sy = me.seat >= 0 ? SEATS[me.seat].y : 0;
+      want.set(me.pos.x + Math.sin(a) * d, 1.05 + sy, me.pos.z + Math.cos(a) * d); target.set(me.pos.x, 0.62 + sy, me.pos.z);
       want.x = Math.min(7.7, Math.max(-7.7, want.x)); want.z = Math.min(5.7, Math.max(-5.7, want.z));
     } else if ($('wardrobe').classList.contains('on')) {          // 更衣室：鏡頭轉到正面看自己
       me.yaw = angLerp(me.yaw, Math.PI, Math.min(1, dt * 6));
