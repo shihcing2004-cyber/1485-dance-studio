@@ -369,18 +369,20 @@ function canvasTex(w, h, draw, repeat) {
   room.add(mesh('sphere', sofa, [sx + 1, 0.43, -1.5], [0.92, 0.16, 0.92]));
   room.add(mesh('sphere', mat('#4b5566', 0.95), [sx + 0.05, 0.55, 1.1], [0.6, 0.18, 0.5]));
   // 抱枕：粉絲手繪風的 EXO 舊 logo（六角形出道 logo、圓圈 logo）
+  const lineArt = (bg, ink, draw) => canvasTex(256, 256, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = ink; g.lineWidth = 7; g.lineJoin = 'miter'; g.lineCap = 'butt'; g.beginPath(); draw(g); g.stroke(); });
   const pillowTex = [
-    canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#16161b'; g.fillRect(0, 0, w, h);
-      g.strokeStyle = '#d9dce3'; g.lineWidth = 10; g.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; g.lineTo(128 + Math.cos(a) * 92, 128 + Math.sin(a) * 92); } g.closePath(); g.stroke();
-      g.lineWidth = 3; g.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; g.lineTo(128 + Math.cos(a) * 76, 128 + Math.sin(a) * 76); } g.closePath(); g.stroke();
-      g.fillStyle = '#f2f3f7'; g.font = '900 58px "Arial Black",Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('EXO', 128, 132); }),
-    canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#f6f4ef'; g.fillRect(0, 0, w, h);
-      g.strokeStyle = '#1b1b20'; g.lineWidth = 9; g.beginPath(); g.arc(128, 128, 90, 0, 7); g.stroke();
-      g.fillStyle = '#1b1b20'; g.font = 'italic 900 62px Georgia,serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('EXO', 128, 120);
-      g.font = '700 18px Arial,sans-serif'; g.fillText('WE ARE ONE', 128, 172); })
+    lineArt('#f4f2ee', '#1b1b20', g => {          // 寶石愛心 EXO
+      const P = [[34, 96], [72, 58], [110, 58], [128, 80], [146, 58], [184, 58], [222, 96], [128, 214]];
+      g.moveTo(...P[0]); for (const q of P.slice(1)) g.lineTo(...q); g.closePath();
+      g.moveTo(72, 58); g.lineTo(175, 160); g.moveTo(184, 58); g.lineTo(81, 160);       // 中間的 X
+      g.moveTo(128, 80); g.lineTo(128, 107);
+      g.moveTo(55, 120); g.lineTo(96, 120); }),      // E 的橫線
+    lineArt('#e9ebef', '#1b1b20', g => {          // 圓圈 EXO
+      g.arc(128, 128, 92, 0, Math.PI * 2); g.moveTo(128 + 65, 128 - 65); g.lineTo(128 - 65, 128 + 65); g.moveTo(128 - 65, 128 - 65); g.lineTo(128 + 65, 128 + 65);
+      g.moveTo(36, 128); g.lineTo(128, 128); })
   ];
   [[-1.0, 0], [1.02, 1]].forEach(([z, k]) => {
-    const face = new THREE.MeshStandardMaterial({ map: pillowTex[k], roughness: 0.95 }), side = mat(k ? '#f6f4ef' : '#16161b', 0.95);
+    const face = new THREE.MeshStandardMaterial({ map: pillowTex[k], roughness: 0.95 }), side = mat(k ? '#e9ebef' : '#f4f2ee', 0.95);
     const pl = new THREE.Mesh(G.cube, [side, side, side, side, face, side]);   // +z 面放圖，轉 90 度朝向房間
     pl.scale.set(0.48, 0.48, 0.14); pl.position.set(sx - 0.16, 0.68, z); pl.rotation.set(0, Math.PI / 2, 0); pl.rotateX(-0.28); pl.castShadow = true; room.add(pl);
   });
@@ -995,7 +997,7 @@ function eggClickable(group, key) { group.traverse(o => { if (o.isMesh) { o.user
   const awn = canvasTex(256, 64, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#fff6ea' : '#e0517a'; g.fillRect(i * w / 8, 0, w / 8, h); } });
   const aw = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.4), new THREE.MeshStandardMaterial({ map: awn, side: THREE.DoubleSide, roughness: 0.8 }));
   aw.position.set(0, 2.3, 0.2); aw.rotation.x = -0.6; k.add(aw);
-  const ks = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.36), new THREE.MeshBasicMaterial({ map: signTex("D.O. 的小廚房", '#fff8f1', '#c2410c'), transparent: true }));
+  const ks = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.36), new THREE.MeshBasicMaterial({ map: signTex("都敬子肚子餓", '#fff8f1', '#c2410c'), transparent: true }));
   ks.position.set(0, 2.68, 0.03); k.add(ks);
   EGG.steam = null;
   eggClickable(k, 'kitchen');
