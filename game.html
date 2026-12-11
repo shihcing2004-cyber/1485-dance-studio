@@ -841,6 +841,7 @@ function playlistId(u) {
 // 如果還是被擋（iPhone 有時一定要點在影片上），就把小播放器浮出來讓人點一下，開始播後自動藏回去。
 // 播放一路不中斷，只有走出 EXIT 離開才停。
 const MUSIC = playlistId(CFG.dotPlaylist || '');
+let curMusic = MUSIC;   // 現在播的（換場景會換歌）
 let ytP = null, ytReady = false, wantMusic = false, askT = 0, musicFell = false;
 function musicVars() {
   const [v, l] = MUSIC.split('|'), pv = { playsinline: 1, rel: 0, controls: 1, modestbranding: 1 };
@@ -867,6 +868,12 @@ function playMusic() {
   askT = setTimeout(() => { if (wantMusic && me.entered && ytP && ytP.getPlayerState && ytP.getPlayerState() !== 1) $('mp').classList.add('ask'); }, 1800);
 }
 function autoMusic() { if (!MUSIC) return; wantMusic = true; playMusic(); }   // 按「進入練習室」時呼叫
+// 換場景時換歌：每個場景可以在 config.js 設自己的歌（沒設就沿用練習室的歌）
+function switchMusic(url) {
+  const id = playlistId(url || '') || MUSIC; if (!id || id === curMusic) return; curMusic = id;
+  if (!ytP || !ytReady) return; const [v, l] = id.split('|');
+  try { if (l) ytP.loadPlaylist({ list: l, listType: 'playlist' }); else ytP.loadVideoById(v); ytP.unMute(); } catch (e) {}
+}
 function stopMusic() { wantMusic = false; clearTimeout(askT); $('mp').classList.remove('ask'); try { if (ytP && ytReady) ytP.stopVideo(); } catch (e) {} }
 // 在練習室裡任何一次點擊，如果歌還沒在播，就再試一次（iPhone 的保險）
 addEventListener('pointerdown', () => { if (wantMusic && me.entered && ytP && ytReady && ytP.getPlayerState() !== 1) playMusic(); }, true);
@@ -1131,32 +1138,40 @@ const mama = new THREE.Group(); mama.visible = false; scene.add(mama);
 const STANDEES = [['xiumin', 'XIUMIN', '金珉碩'], ['suho', 'SUHO', '金俊勉'], ['baekhyun', 'BAEKHYUN', '邊伯賢'], ['chen', 'CHEN', '金鍾大'],
                   ['chanyeol', 'CHANYEOL', '朴燦烈'], ['do', 'D.O.', '都暻秀'], ['kai', 'KAI', '金鍾仁'], ['sehun', 'SEHUN', '吳世勳']];
 {
-  const floorM = new THREE.MeshStandardMaterial({ color: '#141320', roughness: 0.2, metalness: 0.4 });
-  mama.add(mesh('cube', floorM, [0, -0.05, 0], [RW + 4, 0.1, RD + 4], 0, false));
-  // 舞台（地上一圈發光邊，站上去不用爬）
-  mama.add(mesh('cube', new THREE.MeshStandardMaterial({ color: '#23213a', roughness: 0.15, metalness: 0.5 }), [0, 0.005, -3.3], [14, 0.02, 4.6], 0, false));
-  for (const [x, z, w, d] of [[0, -1.0, 14, 0.06], [-7, -3.3, 0.06, 4.6], [7, -3.3, 0.06, 4.6]]) mama.add(mesh('cube', new THREE.MeshBasicMaterial({ color: '#7fd3ff' }), [x, 0.02, z], [w, 0.02, d], 0, false));
-  // LED 大螢幕
-  const led = canvasTex(1024, 384, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#1b1446'); gr.addColorStop(0.5, '#3a1d6e'); gr.addColorStop(1, '#0d2a5a'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    g.fillStyle = 'rgba(255,255,255,.06)'; for (let x = 0; x < w; x += 8) g.fillRect(x, 0, 1, h); for (let y = 0; y < h; y += 8) g.fillRect(0, y, w, 1);
-    g.fillStyle = '#ffffff'; g.font = '900 150px "Arial Black",Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#9fd8ff'; g.shadowBlur = 30; g.fillText('MAMA', w / 2, h / 2 - 20);
-    g.shadowBlur = 0; g.font = '700 36px Arial,sans-serif'; g.fillStyle = '#cfe9ff'; g.fillText('EXO  ·  WE ARE ONE', w / 2, h / 2 + 95); });
-  const scr = new THREE.Mesh(new THREE.PlaneGeometry(14, 5.2), new THREE.MeshBasicMaterial({ map: led })); scr.position.set(0, 2.9, -5.9); mama.add(scr);
-  mama.add(mesh('cube', mat('#0b0b10', 0.6), [0, 2.9, -6.0], [14.6, 5.6, 0.1], 0, false));
-  // 燈光桁架 + 光束
-  mama.add(mesh('cube', mat('#3b3d45', 0.5, 0.7), [0, 5.2, -3], [16, 0.15, 0.15], 0, false));
-  const beams = [];
-  ['#ff4fa3', '#4fc3ff', '#ffe14f', '#8f6bff', '#4fffb0', '#ff8a4f'].forEach((c, i) => {
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.9, 5, 24, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
-    cone.geometry.translate(0, -2.5, 0); cone.position.set(-6.25 + i * 2.5, 5.2, -3); mama.add(cone); beams.push(cone);
+  // MAMA MV 開頭「黑袍」場景：霧、扭轉的百葉高塔、背後透出的冷光
+  const floorM = new THREE.MeshStandardMaterial({ color: '#3a4754', roughness: 0.55, metalness: 0.15 });
+  mama.add(mesh('cube', floorM, [0, -0.05, 0], [RW + 6, 0.1, RD + 6], 0, false));
+  const wallC = new THREE.Mesh(new THREE.CylinderGeometry(10.5, 10.5, 9, 48, 1, true), new THREE.MeshStandardMaterial({ color: '#2b3846', roughness: 0.9, side: THREE.BackSide }));
+  wallC.position.set(0, 4.5, 0); mama.add(wallC);
+  const slatM = new THREE.MeshStandardMaterial({ color: '#c9d6e2', roughness: 0.5, metalness: 0.2 }), glowM = new THREE.MeshBasicMaterial({ color: '#eef6ff' });
+  const towers = [[-7.4, -3.2], [-4.6, -5.6], [-1.6, -6.4], [1.6, -6.4], [4.6, -5.6], [7.4, -3.2]];
+  towers.forEach(([x, z], ti) => {
+    const t = new THREE.Group(); t.position.set(x, 0, z); t.rotation.y = Math.atan2(-x, -z); mama.add(t);
+    const glow = new THREE.Mesh(new THREE.BoxGeometry(0.5, 6.2, 0.3), glowM); glow.position.set(0, 3.1, -0.2); t.add(glow);   // 塔芯的光
+    for (let i = 0; i < 46; i++) { const y = 0.1 + i * 0.135, tw = Math.sin(i / 46 * Math.PI) * 0.45 * (ti % 2 ? 1 : -1);
+      const sl = new THREE.Mesh(G.cube, slatM); sl.scale.set(1.25 - Math.sin(i / 46 * Math.PI) * 0.35, 0.045, 0.75); sl.position.set(0, y, 0); sl.rotation.y = tw; t.add(sl); }
+    const pl = new THREE.PointLight('#cfe6ff', 5, 6, 1.5); pl.position.set(0, 2.5, 0.6); t.add(pl);
   });
-  mama.userData.beams = beams;
-  // 觀眾席的應援燈（銀白色小光點）
-  const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.04, 6, 6), new THREE.MeshBasicMaterial({ color: '#e8f4ff' }), 600);
-  const m4 = new THREE.Matrix4();
-  for (let i = 0; i < 600; i++) { const row = Math.floor(i / 60), x = -8.8 + (i % 60) * 0.3 + (row % 2) * 0.15; m4.makeTranslation(x, 0.9 + row * 0.32, 6.6 + row * 0.5); dots.setMatrixAt(i, m4); }
-  mama.add(dots); mama.userData.dots = dots;
-  for (let r = 0; r < 10; r++) mama.add(mesh('cube', mat('#1d1b2a', 0.9), [0, 0.4 + r * 0.32, 6.8 + r * 0.5], [RW + 4, 0.3, 0.5], 0, false));
+  // 從上面打下來的光束
+  const shafts = [];
+  for (const [x, z, r] of [[0, -2.6, 2.2], [-3.2, -3, 1.4], [3.2, -3, 1.4]]) {
+    const c = new THREE.Mesh(new THREE.ConeGeometry(r, 8, 32, 1, true), new THREE.MeshBasicMaterial({ color: '#dceeff', transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false }));
+    c.geometry.translate(0, -4, 0); c.position.set(x, 8, z); mama.add(c); shafts.push(c);
+  }
+  // 地上的霧（好幾層半透明的雲，會慢慢飄）
+  const fogTex = canvasTex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h);
+    for (let i = 0; i < 26; i++) { const x = 30 + Math.random() * 196, y = 30 + Math.random() * 196, r = 30 + Math.random() * 60, gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, 'rgba(225,236,248,.35)'); gr.addColorStop(1, 'rgba(225,236,248,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); } });
+  const fogs = [];
+  for (let i = 0; i < 9; i++) {
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshBasicMaterial({ map: fogTex, transparent: true, opacity: 0.55, depthWrite: false }));
+    f.rotation.x = -Math.PI / 2; f.rotation.z = Math.random() * 6; f.position.set(-6 + (i % 3) * 6, 0.15 + i * 0.07, -4 + Math.floor(i / 3) * 4); mama.add(f); fogs.push(f);
+  }
+  for (let i = 0; i < 4; i++) {   // 背景的高霧
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(12, 5), new THREE.MeshBasicMaterial({ map: fogTex, transparent: true, opacity: 0.45, depthWrite: false }));
+    f.position.set(-7 + i * 4.7, 3 + (i % 2), -7.5); mama.add(f); fogs.push(f);
+  }
+  mama.userData.fogs = fogs; mama.userData.shafts = shafts;
   // 8 個真人立牌框：照片放在 assets/standees/<名字>.png（沒放的話先顯示剪影）
   const loader = new THREE.TextureLoader();
   STANDEES.forEach(([id, en, zh], i) => {
@@ -1165,18 +1180,20 @@ const STANDEES = [['xiumin', 'XIUMIN', '金珉碩'], ['suho', 'SUHO', '金俊勉
     const ph = canvasTex(256, 512, (c, w, h) => { c.fillStyle = 'rgba(255,255,255,0)'; c.clearRect(0, 0, w, h); c.fillStyle = '#3c3f52';
       c.beginPath(); c.arc(w / 2, 110, 62, 0, 7); c.fill(); c.beginPath(); c.moveTo(40, 470); c.quadraticCurveTo(48, 205, w / 2, 195); c.quadraticCurveTo(w - 48, 205, w - 40, 470); c.closePath(); c.fill();
       c.fillStyle = '#ffffff'; c.font = '900 40px Arial,sans-serif'; c.textAlign = 'center'; c.fillText(en, w / 2, 330); c.font = '700 22px sans-serif'; c.fillStyle = '#c9cde0'; c.fillText('照片待放', w / 2, 370); });
-    const H = 1.8, pm = new THREE.MeshBasicMaterial({ map: ph, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide });
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), pm); plane.scale.set(H * 0.5, H, 1); plane.position.set(0, H / 2 + 0.04, 0); g.add(plane);
-    loader.load(`assets/standees/${id}.png`, t => { t.colorSpace = THREE.SRGBColorSpace; pm.map = t; pm.needsUpdate = true; const a = t.image.width / t.image.height; plane.scale.set(H * a, H, 1); }, undefined, () => {});
+    const card = id === 'chen';   // Chen 的照片只有上半身：做成架子上的相框
+    const H = card ? 1.0 : 1.8, pm = new THREE.MeshBasicMaterial({ map: ph, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide, fog: false });
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), pm); plane.scale.set(H * 0.5, H, 1); plane.position.set(0, card ? 1.3 : H / 2 + 0.04, 0); g.add(plane);
+    if (card) { g.add(mesh('cube', mat('#1c1c22', 0.4, 0.4), [0, 0.42, -0.02], [0.05, 0.8, 0.05], 0, false)); const fr = mesh('cube', mat('#e9edf2', 0.4), [0, 1.3, -0.03], [0.9, 1.08, 0.03], 0, false); g.add(fr); g.userData.frame = fr; }
+    loader.load(`assets/standees/${id}.png`, t => { t.colorSpace = THREE.SRGBColorSpace; pm.map = t; pm.needsUpdate = true; const a = t.image.width / t.image.height; plane.scale.set(H * a, H, 1); if (g.userData.frame) g.userData.frame.scale.set(H * a + 0.08, H + 0.08, 0.03); }, undefined, () => {});
     const np = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.24), new THREE.MeshBasicMaterial({ map: signTex(`${en}  ${zh}`, '#ffffffee', '#2a2240', 512, 128, 44), transparent: true }));
     np.position.set(0, 0.16, 0.22); np.rotation.x = -0.35; g.add(np);
   });
 }
 const mamaVan = buildVan(mama, -6.2, 4.2, Math.PI / 2);
 const SCENES = {
-  room: { label: '🏠 回練習室', group: room, spawn: [-1.0, 3.6], bounds: ROOM_BOUNDS, obst: ROOM_OBST, bg: '#3a3d42' },
-  mama: { label: '🎤 MAMA 舞台', group: mama, spawn: [0, 3.2], bounds: { x0: -8.6, x1: 8.6, z0: -5.6, z1: 5.6 },
-          obst: [[-7.4, -5.0, 3.6, 4.8]], bg: '#0c0b14' }
+  room: { label: '🏠 回練習室', music: () => CFG.dotPlaylist, group: room, spawn: [-1.0, 3.6], bounds: ROOM_BOUNDS, obst: ROOM_OBST, bg: '#3a3d42' },
+  mama: { label: '🖤 MAMA 黑袍場景', music: () => CFG.mamaMusic, group: mama, spawn: [0, 3.2], bounds: { x0: -8.6, x1: 8.6, z0: -5.6, z1: 5.6 },
+          obst: [[-7.4, -5.0, 3.6, 4.8], [-8.2, -6.6, -4, -2.4], [6.6, 8.2, -4, -2.4]], bg: '#18222d', fog: ['#22303d', 6, 22] }
 };
 function openVan() {
   const list = $('vanList'); list.replaceChildren();
@@ -1190,8 +1207,8 @@ function goScene(id, instant) {
   const S = SCENES[id]; if (!S) return; $('vanCard').classList.remove('on');
   const swap = () => {
     for (const T of Object.values(SCENES)) T.group.visible = T === S;
-    posterGroup.visible = id === 'room'; scene.background.set(S.bg);
-    BOUNDS = S.bounds; OBST = S.obst; me.scene = id; if (me.seat >= 0) me.seat = -1;
+    posterGroup.visible = id === 'room'; scene.background.set(S.bg); scene.fog = S.fog ? new THREE.Fog(...S.fog) : null;
+    BOUNDS = S.bounds; OBST = S.obst; me.scene = id; if (wantMusic && S.music) switchMusic(S.music()); if (me.seat >= 0) me.seat = -1;
     me.pos.set(S.spawn[0], 0, S.spawn[1]); me.yaw = Math.PI; camYaw = 0;
     $('wardrobe').classList.remove('on'); updateNpcVisibility(); emitPeers(); lastKey = ''; sendPresence(true);
   };
@@ -1201,7 +1218,8 @@ function goScene(id, instant) {
 }
 function sceneTick(dt) {
   if (!mama.visible) return; const t = performance.now() / 1000;
-  mama.userData.beams.forEach((b, i) => { b.rotation.z = Math.sin(t * 0.8 + i) * 0.45; b.rotation.x = Math.cos(t * 0.6 + i * 1.3) * 0.25; });
+  mama.userData.fogs.forEach((f, i) => { if (f.rotation.x) f.rotation.z += dt * 0.02 * (i % 2 ? 1 : -1); else f.position.x += Math.sin(t * 0.2 + i) * dt * 0.1; });
+  mama.userData.shafts.forEach((c, i) => { c.material.opacity = 0.06 + Math.sin(t * 0.7 + i * 2) * 0.02; });
 }
 // ---------- 自拍 ----------
 const selfie = { on: false, flip: false, yaw: 0, face: 0, snap: false, url: '' };
