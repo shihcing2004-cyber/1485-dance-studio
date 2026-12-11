@@ -41,6 +41,23 @@ input[type=text]:focus{border-color:var(--pink)}
 .btn.ghost{background:#fff;color:var(--pinkd);box-shadow:0 4px 0 #ead7d9}
 .status{margin:10px 0 0;font-size:13px;color:#7a6168;text-align:center}
 #hud{position:fixed;inset:0;pointer-events:none;display:none}
+/* 自拍 */
+#camBtn{width:40px;height:40px;min-height:40px;padding:0;justify-content:center;font-size:19px;border:2px solid #fff}
+body.selfie #hud .top,body.selfie #hud .acts,body.selfie #joy,body.selfie #camBtn,body.selfie #chatLog,body.selfie #hint,body.selfie #chat,body.selfie .bubble{display:none!important}
+#shot{position:fixed;left:0;right:0;bottom:calc(26px + env(safe-area-inset-bottom));display:none;justify-content:center;align-items:center;gap:26px;z-index:6}
+body.selfie #shot{display:flex}
+#shot button{border:0;cursor:pointer;font:inherit;font-weight:900}
+#shutter{width:78px;height:78px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.55),0 6px 16px rgba(0,0,0,.3);position:relative}
+#shutter::after{content:"";position:absolute;inset:7px;border-radius:50%;border:3px solid var(--pink)}
+#shot .sm{width:52px;height:52px;border-radius:50%;background:rgba(255,248,241,.92);color:var(--pinkd);font-size:15px;box-shadow:0 3px 0 rgba(0,0,0,.15)}
+#shotTip{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);background:rgba(40,44,54,.55);color:#fff;font-weight:700;font-size:14px;padding:6px 14px;border-radius:999px;display:none;z-index:6;pointer-events:none;white-space:nowrap}
+body.selfie #shotTip{display:block}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:20;transition:opacity .35s}
+#flash.on{opacity:.9;transition:none}
+#photo{position:fixed;inset:0;display:none;place-items:center;background:rgba(40,44,54,.55);padding:16px;z-index:21;overflow:auto}
+#photo .wcCard{padding:14px 16px 16px}
+#photo.on{display:grid}
+#photo img{width:100%;max-height:52vh;object-fit:contain;background:#000;border-radius:16px;display:block;margin-bottom:12px;box-shadow:0 4px 12px rgba(0,0,0,.2);-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
 #hud.on{display:block}
 .top{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .chip{pointer-events:auto;background:rgba(255,248,241,.92);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:700;border:0;font-family:inherit;color:var(--ink);min-height:36px;display:inline-flex;align-items:center;gap:6px}
@@ -50,9 +67,9 @@ button.chip:active{transform:translateY(1px)}
 #who{background:var(--tc,#f27a9b);color:#fff;font-size:16px;font-weight:900;padding:3px 14px 3px 3px;min-height:42px;box-shadow:0 3px 0 rgba(0,0,0,.18);border:2px solid #fff}
 #who img{width:34px;height:34px;border-radius:50%;background:#fff;object-fit:contain}
 #who small{font-size:12px;font-weight:700;opacity:.9}
-#count{background:rgba(40,44,54,.72);color:#fff}
-#netc{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7);font-size:12px;min-height:30px;padding:3px 10px}
-#netc::before{content:"";width:8px;height:8px;border-radius:50%;background:#b9bec8}
+#countWrap{background:rgba(40,44,54,.72);color:#fff;gap:7px}
+#netc{font-size:0;display:inline-flex}   /* 只留燈號：灰＝單人／連線中，綠＝多人連線中（文字給 title 用） */
+#netc::before{content:"";width:9px;height:9px;border-radius:50%;background:#b9bec8}
 #netc.ok::before{background:#5fd38a;box-shadow:0 0 6px #5fd38a}
 #back{background:#fff;color:var(--pinkd);border:2px solid var(--pink)}
 @keyframes beat{50%{transform:scale(1.06)}}
@@ -146,8 +163,8 @@ a.btn{text-decoration:none}
 <div id="hud">
   <div class="top">
     <span class="chip" id="who" role="switch" title="點一下開關頭上的 ID"></span>
-    <span class="chip" id="count">練習室：1 人</span>
-    <span class="chip" id="netc">單人模式</span>
+    <span class="chip" id="countWrap"><span id="netc">單人模式</span><span id="count">練習室：1 人</span></span>
+    <button class="chip" id="camBtn" aria-label="自拍">📷</button>
     <button class="chip" id="back">換Doll</button>
   </div>
   <div id="chatLog"></div>
@@ -182,6 +199,14 @@ a.btn{text-decoration:none}
 <div id="mv"><div class="mvCard"><div class="mvFrame" id="mvFrame"></div>
   <button class="btn wide ghost" id="mvClose" style="margin-top:12px">關掉，回去練舞</button></div></div>
 
+<div id="shotTip">轉一下畫面找角度，按下白色快門</div>
+<div id="shot"><button class="sm" id="shotX" aria-label="關閉">✕</button><button id="shutter" aria-label="拍照"></button><button class="sm" id="shotFlip">背面</button></div>
+<div id="flash"></div>
+<div id="photo"><div class="wcCard"><img id="photoImg" alt="自拍照">
+  <button class="btn wide" id="photoSave">儲存 / 分享</button>
+  <p class="mvNote" style="margin:8px 0 10px">iPhone 也可以長按照片 →「加入照片」</p>
+  <button class="btn wide ghost" id="photoAgain">再拍一張</button>
+  <button class="btn wide ghost" id="photoBack" style="margin-top:10px">回去練習</button></div></div>
 <div id="mp"><div class="mpHead">♪ 點一下影片開始音樂</div><div id="mpFrame"><div id="mpPlayer"></div></div></div>
 
 <div id="wardrobe">
@@ -883,6 +908,54 @@ function syncPeers(peers) {
   $('count').textContent = '練習室：' + (others.size + (me.entered ? 1 : 0)) + ' 人';
   updateNpcVisibility();
 }
+// ---------- 自拍 ----------
+const selfie = { on: false, flip: false, yaw: 0, face: 0, snap: false, url: '' };
+function selfieOpen() {
+  if (!me.entered) return; if (me.seat >= 0) standUp();
+  selfie.on = true; selfie.flip = false; selfie.yaw = 0;
+  selfie.face = Math.atan2(camera.position.x - me.pos.x, camera.position.z - me.pos.z);   // 轉向原本鏡頭的方向
+  me.yaw = selfie.face; document.body.classList.add('selfie'); $('wardrobe').classList.remove('on');
+}
+function selfieClose() { selfie.on = false; document.body.classList.remove('selfie'); $('photo').classList.remove('on'); camYaw = selfie.face + Math.PI; }
+$('camBtn').onclick = selfieOpen;
+$('shotX').onclick = selfieClose;
+$('shotFlip').onclick = () => { selfie.flip = !selfie.flip; selfie.yaw = 0; $('shotFlip').textContent = selfie.flip ? '正面' : '背面'; };
+$('shutter').onclick = () => { $('flash').classList.add('on'); requestAnimationFrame(() => $('flash').classList.remove('on')); selfie.snap = true; };
+// 拍照時在畫面上拖曳 → 繞著 Doll 轉
+let selfDrag = null;
+canvas.addEventListener('pointerdown', e => { if (selfie.on) selfDrag = { x: e.clientX, id: e.pointerId }; });
+addEventListener('pointermove', e => { if (selfie.on && selfDrag && e.pointerId === selfDrag.id) { selfie.yaw = Math.max(-1.3, Math.min(1.3, selfie.yaw + (e.clientX - selfDrag.x) * 0.008)); selfDrag.x = e.clientX; } });
+addEventListener('pointerup', () => { selfDrag = null; });
+function finishShot() {
+  const W = canvas.width, H = canvas.height, out = document.createElement('canvas'); out.width = W; out.height = H;
+  const g = out.getContext('2d'); g.drawImage(canvas, 0, 0);
+  const sx = W / canvas.clientWidth, sy = H / canvas.clientHeight;
+  if (!document.body.classList.contains('noTags')) for (const el of document.querySelectorAll('#tags .tag')) {   // 把名牌也畫進照片
+    if (el.style.display === 'none') continue; const r = el.getBoundingClientRect(); if (!r.width) continue;
+    const c = el.style.getPropertyValue('--tc') || '#f27a9b', mine = el.classList.contains('me');
+    const x = r.left * sx, y = r.top * sy, w = r.width * sx, h = r.height * sy;
+    g.fillStyle = mine ? c : '#fff'; g.strokeStyle = mine ? '#fff' : c; g.lineWidth = 2 * sx;
+    g.beginPath(); g.roundRect(x, y, w, h, h / 2); g.fill(); g.stroke();
+    g.fillStyle = mine ? '#fff' : c; g.beginPath(); g.arc(x + h / 2, y + h / 2, h * 0.27, 0, 7); g.fill();
+    g.fillStyle = mine ? '#fff' : '#3d3340'; g.font = `900 ${14 * sx}px "Zen Maru Gothic",sans-serif`; g.textBaseline = 'middle'; g.fillText(el.textContent, x + h * 0.85, y + h / 2 + sx);
+  }
+  // 浮水印
+  const d = new Date(), ds = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+  const fs = Math.round(Math.min(W, H) * 0.035); g.font = `900 ${fs}px "Zen Maru Gothic",sans-serif`; g.textBaseline = 'alphabetic';
+  const label = 'L-1485 Dance Studio  ' + ds, tw = g.measureText(label).width, pad = fs * 0.6;
+  g.fillStyle = 'rgba(255,248,241,.88)'; g.beginPath(); g.roundRect(W - tw - pad * 3, H - fs * 2.6, tw + pad * 2, fs * 1.8, fs * 0.9); g.fill();
+  g.fillStyle = '#e0517a'; g.fillText(label, W - tw - pad * 2, H - fs * 1.3);
+  out.toBlob(b => { if (!b) return; if (selfie.url) URL.revokeObjectURL(selfie.url); selfie.url = URL.createObjectURL(b); selfie.blob = b;
+    $('photoImg').src = selfie.url; $('photo').classList.add('on'); }, 'image/jpeg', 0.92);
+}
+$('photoSave').onclick = async () => {
+  if (!selfie.blob) return; const f = new File([selfie.blob], 'L-1485-selfie.jpg', { type: 'image/jpeg' });
+  try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'L-1485 Dance Studio' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = selfie.url; a.download = 'L-1485-selfie.jpg'; document.body.append(a); a.click(); a.remove();
+};
+$('photoAgain').onclick = () => $('photo').classList.remove('on');
+$('photoBack').onclick = selfieClose;
+for (const id of ['camBtn', 'shot', 'photo']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
 // 多人連線：Firebase Realtime Database（在 config.js 填好設定）；沒有設定時只有同一台電腦的分頁互相看得到
 let myUid = store.get('uid', '') || (() => { const u = 'local-' + Math.random().toString(36).slice(2, 12); store.set('uid', u); return u; })();
 const myId = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -1007,7 +1080,7 @@ function tick() {
     if (keys.has('KeyW') || keys.has('ArrowUp')) iz -= 1; if (keys.has('KeyS') || keys.has('ArrowDown')) iz += 1;
     if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1; if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
     const l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; }
-    me.moving = l > 0.12 && !$('wc').classList.contains('on') && !$('mv').classList.contains('on') && !$('pc').classList.contains('on') && !$('ps').classList.contains('on') && !$('bye').classList.contains('on');
+    me.moving = l > 0.12 && !selfie.on && !$('wc').classList.contains('on') && !$('mv').classList.contains('on') && !$('pc').classList.contains('on') && !$('ps').classList.contains('on') && !$('bye').classList.contains('on');
     if (me.seat >= 0 && me.moving) standUp();
     me.bumpCd = Math.max(0, me.bumpCd - dt); me.wcCd = Math.max(0, me.wcCd - dt);
     if (me.seat < 0) {
@@ -1045,7 +1118,13 @@ function tick() {
     const off = new THREE.Vector3(Math.sin(camYaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(camYaw) * Math.cos(camPitch)).multiplyScalar(camDist);
     const want = target.clone().add(off);
     want.x = Math.min(7.7, Math.max(-7.7, want.x)); want.z = Math.min(5.7, Math.max(-5.7, want.z)); want.y = Math.min(3.7, Math.max(0.4, want.y));
-    if ($('wardrobe').classList.contains('on')) {          // 更衣室：鏡頭轉到正面看自己
+    if (selfie.on) {          // 自拍：鏡頭在 Doll 前面（或背後），Doll 轉過來看鏡頭；拖曳畫面可以繞著轉
+      const fy = selfie.flip ? me.yaw + Math.PI : me.yaw, a = fy + selfie.yaw;
+      if (!selfie.flip) me.yaw = angLerp(me.yaw, selfie.face, Math.min(1, dt * 6));
+      const d = 2.3;
+      want.set(me.pos.x + Math.sin(a) * d, 1.05, me.pos.z + Math.cos(a) * d); target.set(me.pos.x, 0.62, me.pos.z);
+      want.x = Math.min(7.7, Math.max(-7.7, want.x)); want.z = Math.min(5.7, Math.max(-5.7, want.z));
+    } else if ($('wardrobe').classList.contains('on')) {          // 更衣室：鏡頭轉到正面看自己
       me.yaw = angLerp(me.yaw, Math.PI, Math.min(1, dt * 6));
       want.set(me.pos.x, 0.85, me.pos.z - 2.4); target.set(me.pos.x, 0.25, me.pos.z);
       want.x = Math.min(7.6, Math.max(6.5, want.x));
@@ -1065,6 +1144,7 @@ function tick() {
     placeTag(o, p, o.name || '朋友', o.di);
   }
   renderer.render(scene, camera);
+  if (selfie.snap) { selfie.snap = false; finishShot(); }   // 一定要在 render 之後馬上讀畫面
   requestAnimationFrame(tick);
 }
 tick();
